@@ -1,3 +1,4 @@
+import {Ev3WebSerial} from '../extensions/ev3-web-serial.js';
 import {LegoWebBluetooth} from '../extensions/lego-web-bluetooth.js';
 
 const ids = [
@@ -36,6 +37,9 @@ export async function installLegoExtensions(manager, preload) {
     manager.fetchExtension = url => fetchExtension(resolveExtensionURL(url));
     if (LegoWebBluetooth.isSupported()) {
         manager.runtime.legoWebBluetooth = LegoWebBluetooth;
+    }
+    if (Ev3WebSerial.isSupported()) {
+        manager.runtime.ev3WebSerial = Ev3WebSerial;
     }
     if (!preload) return;
 

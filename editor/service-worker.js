@@ -79,7 +79,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "lego-extensions.js",
-    "revision": "b2b144cf32531e2745500e53ced88ad8"
+    "revision": "a990abac4a9b9eb91d404107159bb70c"
   }, {
     "url": "../extensions/lego-web-bluetooth.js",
     "revision": "68af928693e262784cff24bcf824cbc8"
@@ -114,6 +114,9 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "url": "../extensions/legocsaisingle.js",
     "revision": "f0243725486316eee485f0b14065dec0"
   }, {
+    "url": "../extensions/ev3-web-serial.js",
+    "revision": "549f65860a1f440fc755c8f993af6012"
+  }, {
     "url": "blocks-only.html",
     "revision": "d80751ce8c6c1cc08b5253f7ad3e6da5"
   }, {
@@ -124,7 +127,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "b28772d6bef7603f092fb14d88828dc8"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js",
-    "revision": "fb2cc489a444e81b4841784c2af54b02"
+    "revision": "2ecca0b8dcb76cf4d41dcaded36f84d0"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js.map",
     "revision": "707118acb2c63ea3b0018b00e8aa9566"
@@ -136,7 +139,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "8e11e621e41fbdf6b19c0fc690f3d345"
   }, {
     "url": "chunks/vendors-node_modules_microbit_microbit-universal-hex_dist_esm5_universal-hex_js-node_modules_-c70132.28b3ba48fe0854fdba4e.js",
-    "revision": "31f316296576ef2f3dc8ec7c136fce5e"
+    "revision": "dbb544448b4df74e32c4a11cb7288585"
   }, {
     "url": "chunks/vendors-node_modules_microbit_microbit-universal-hex_dist_esm5_universal-hex_js-node_modules_-c70132.28b3ba48fe0854fdba4e.js.map",
     "revision": "341f4e0f0995bc4932f02dd62d928863"

@@ -1752,10 +1752,10 @@ const AutoScanningStep = props => {
     className: (_connection_modal_css__WEBPACK_IMPORTED_MODULE_13___default().bottomArea)
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement(_box_box_jsx__WEBPACK_IMPORTED_MODULE_5__["default"], {
     className: classnames__WEBPACK_IMPORTED_MODULE_3___default()((_connection_modal_css__WEBPACK_IMPORTED_MODULE_13___default().bottomAreaItem), (_connection_modal_css__WEBPACK_IMPORTED_MODULE_13___default().instructions))
-  }, props.phase === PHASES.prescan && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_0__.FormattedMessage, {
+  }, props.phase === PHASES.prescan && (props.prescanMessage || /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_0__.FormattedMessage, {
     defaultMessage: "Have your device nearby, then begin searching.",
     id: "gui.connection.auto-scanning.prescan"
-  }), props.phase === PHASES.pressbutton && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_0__.FormattedMessage, {
+  })), props.phase === PHASES.pressbutton && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_0__.FormattedMessage, {
     defaultMessage: "Press the button on your device.",
     id: "gui.connection.auto-scanning.pressbutton"
   })), props.phase === PHASES.prescan && props.connectionCardColors?.length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement("label", {
@@ -1820,6 +1820,7 @@ const AutoScanningStep = props => {
   })))));
 };
 AutoScanningStep.propTypes = {
+  prescanMessage: (prop_types__WEBPACK_IMPORTED_MODULE_14___default().string),
   cardColor: (prop_types__WEBPACK_IMPORTED_MODULE_14___default().string),
   connectionCardColors: prop_types__WEBPACK_IMPORTED_MODULE_14___default().arrayOf(prop_types__WEBPACK_IMPORTED_MODULE_14___default().string),
   onCardColorChange: (prop_types__WEBPACK_IMPORTED_MODULE_14___default().func),
@@ -11514,6 +11515,7 @@ class AutoScanningStep extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
   render() {
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0__.createElement(_components_connection_modal_auto_scanning_step_jsx__WEBPACK_IMPORTED_MODULE_2__["default"], {
       cardColor: this.state.cardColor,
+      prescanMessage: this.props.prescanMessage,
       connectionCardColors: this.props.connectionCardColors,
       connectionTipIconURL: this.props.connectionTipIconURL,
       onCardColorChange: event => this.setState({cardColor: event.target.value}),
@@ -11526,6 +11528,7 @@ class AutoScanningStep extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
   }
 }
 AutoScanningStep.propTypes = {
+  prescanMessage: (prop_types__WEBPACK_IMPORTED_MODULE_4___default().string),
   connectionCardColors: prop_types__WEBPACK_IMPORTED_MODULE_4___default().arrayOf(prop_types__WEBPACK_IMPORTED_MODULE_4___default().string),
   connectionTipIconURL: (prop_types__WEBPACK_IMPORTED_MODULE_4___default().string),
   extensionId: (prop_types__WEBPACK_IMPORTED_MODULE_4___default().string).isRequired,
@@ -12814,7 +12817,7 @@ class ConnectionModal extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
   }
   handleError(error) {
     if (error?.extensionId && error.extensionId !== this.props.extensionId) return;
-    if (this.state.extension?.webBluetoothOnly) {
+    if (this.state.extension?.webBluetoothOnly || this.usesEv3WebSerial()) {
       this.setState({
         phase: _components_connection_modal_connection_modal_jsx__WEBPACK_IMPORTED_MODULE_2__.PHASES.error,
         errorMessage: error?.message
@@ -12881,20 +12884,25 @@ class ConnectionModal extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
     // TODO: get this functionality from the extension
     return (0,_lib_microbit_update__WEBPACK_IMPORTED_MODULE_8__.selectAndUpdateMicroBit)(progressCallback);
   }
+  usesEv3WebSerial() {
+    return this.props.extensionId === 'ev3' && Boolean(this.props.vm.runtime.ev3WebSerial);
+  }
   render() {
+    const ev3Serial = this.usesEv3WebSerial();
     const canUpdatePeripheral = this.props.extensionId === 'microbit' && (0,_lib_microbit_update__WEBPACK_IMPORTED_MODULE_8__.isMicroBitUpdateSupported)();
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0__.createElement(_components_connection_modal_connection_modal_jsx__WEBPACK_IMPORTED_MODULE_2__["default"], {
       connectingMessage: this.state.extension && this.state.extension.connectingMessage,
       connectionIconURL: this.state.extension && this.state.extension.connectionIconURL,
       connectionSmallIconURL: this.state.extension && this.state.extension.connectionSmallIconURL,
-      connectionTipIconURL: this.state.extension && this.state.extension.connectionTipIconURL,
+      connectionTipIconURL: ev3Serial ? this.state.extension?.connectionIconURL : this.state.extension?.connectionTipIconURL,
+      prescanMessage: ev3Serial ? 'Pair your EV3 in your computer’s Bluetooth settings first. Then choose the EV3 serial port.' : undefined,
       connectionCardColors: this.state.extension?.connectionCardColors,
       extensionId: this.props.extensionId,
       errorMessage: this.state.errorMessage,
       name: this.state.extension && this.state.extension.name,
       phase: this.state.phase,
       title: this.props.extensionId,
-      useAutoScan: this.state.extension && this.state.extension.useAutoScan,
+      useAutoScan: ev3Serial || this.state.extension?.useAutoScan,
       vm: this.props.vm,
       onCancel: this.handleCancel,
       onConnected: this.handleConnected,
@@ -14116,9 +14124,10 @@ class ExtensionLibrary extends react__WEBPACK_IMPORTED_MODULE_1__.PureComponent 
   }
   handleItemSelect(item) {
     let id = item.extensionId;
-    if (id && (item.extensionURL || id === 'wedo2') && item.launchPeripheralConnectionFlow &&
-        this.props.vm.extensionManager.isExtensionLoaded(id)) {
-      this.props.onCategorySelected(id);
+    if (id && !item.disabled) {
+      const manager = this.props.vm.extensionManager;
+      if (!manager.isExtensionLoaded(id)) manager.loadExtensionIdSync(id);
+      if (manager.isExtensionLoaded(id)) this.props.onCategorySelected(id);
       return;
     }
     if (!item.disabled && !id) {
@@ -25727,7 +25736,7 @@ const extensions = [{
     defaultMessage: "Connecting. Make sure the pin on your EV3 is set to 1234.",
     id: "gui.extension.ev3.connectingMessage"
   }),
-  helpLink: 'https://scratch.mit.edu/ev3'
+  helpLink: new URL('./extensions.html#ev3', document.baseURI).href
 }, {
   name: 'LEGO BOOST',
   extensionId: 'boost',
