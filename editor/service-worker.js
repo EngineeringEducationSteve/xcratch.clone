@@ -127,7 +127,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "b28772d6bef7603f092fb14d88828dc8"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js",
-    "revision": "2ecca0b8dcb76cf4d41dcaded36f84d0"
+    "revision": "fe2f73a248a3237a8ccfb7a8c35b7aeb"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js.map",
     "revision": "707118acb2c63ea3b0018b00e8aa9566"
@@ -139,7 +139,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "8e11e621e41fbdf6b19c0fc690f3d345"
   }, {
     "url": "chunks/vendors-node_modules_microbit_microbit-universal-hex_dist_esm5_universal-hex_js-node_modules_-c70132.28b3ba48fe0854fdba4e.js",
-    "revision": "dbb544448b4df74e32c4a11cb7288585"
+    "revision": "b06034af1420a3f26cdb23cdcfda9077"
   }, {
     "url": "chunks/vendors-node_modules_microbit_microbit-universal-hex_dist_esm5_universal-hex_js-node_modules_-c70132.28b3ba48fe0854fdba4e.js.map",
     "revision": "341f4e0f0995bc4932f02dd62d928863"

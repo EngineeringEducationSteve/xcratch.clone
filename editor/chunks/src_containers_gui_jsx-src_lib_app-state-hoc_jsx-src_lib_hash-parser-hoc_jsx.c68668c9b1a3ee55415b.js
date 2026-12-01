@@ -12969,6 +12969,10 @@ class Controls extends react__WEBPACK_IMPORTED_MODULE_1__.Component {
   }
   handleGreenFlagClick(e) {
     e.preventDefault();
+    const audioContext = this.props.vm.runtime.audioEngine?.audioContext;
+    if (e.isTrusted && audioContext && (audioContext.state === 'suspended' || audioContext.state === 'interrupted')) {
+      audioContext.resume().catch(() => {});
+    }
     if (e.shiftKey) {
       this.props.vm.setTurboMode(!this.props.turbo);
     } else {
