@@ -79,10 +79,10 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "lego-extensions.js",
-    "revision": "ef64f65f5003b9177b8bf43d40f26766"
+    "revision": "b2b144cf32531e2745500e53ced88ad8"
   }, {
     "url": "../extensions/lego-web-bluetooth.js",
-    "revision": "83bdd1fcfbba4ca36da826dac29775f5"
+    "revision": "68af928693e262784cff24bcf824cbc8"
   }, {
     "url": "../extensions/legoble.js",
     "revision": "872b8a443a15c955b121edbc9b2de9a3"
@@ -99,6 +99,21 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "url": "../extensions/spikeessential.js",
     "revision": "df4b39ff83db7ed8862138f0f20d7d88"
   }, {
+    "url": "../extensions/lego-cs-ai.js",
+    "revision": "ff6b779e3a2cdf0437e66e1c02e124bd"
+  }, {
+    "url": "../extensions/legocsaicolor.js",
+    "revision": "95b0ec797344a0afe1a49a7246f97c0d"
+  }, {
+    "url": "../extensions/legocsaicontroller.js",
+    "revision": "2d801a4cc0f7fe94b122c8218b0454ee"
+  }, {
+    "url": "../extensions/legocsaidouble.js",
+    "revision": "aa882b501024663b0bc58c884979b6c4"
+  }, {
+    "url": "../extensions/legocsaisingle.js",
+    "revision": "f0243725486316eee485f0b14065dec0"
+  }, {
     "url": "blocks-only.html",
     "revision": "d80751ce8c6c1cc08b5253f7ad3e6da5"
   }, {
@@ -109,7 +124,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "b28772d6bef7603f092fb14d88828dc8"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js",
-    "revision": "0bc6fea3c8ea3a3ad3e5d25f01690a73"
+    "revision": "fb2cc489a444e81b4841784c2af54b02"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js.map",
     "revision": "707118acb2c63ea3b0018b00e8aa9566"
@@ -121,7 +136,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "8e11e621e41fbdf6b19c0fc690f3d345"
   }, {
     "url": "chunks/vendors-node_modules_microbit_microbit-universal-hex_dist_esm5_universal-hex_js-node_modules_-c70132.28b3ba48fe0854fdba4e.js",
-    "revision": null
+    "revision": "31f316296576ef2f3dc8ec7c136fce5e"
   }, {
     "url": "chunks/vendors-node_modules_microbit_microbit-universal-hex_dist_esm5_universal-hex_js-node_modules_-c70132.28b3ba48fe0854fdba4e.js.map",
     "revision": "341f4e0f0995bc4932f02dd62d928863"

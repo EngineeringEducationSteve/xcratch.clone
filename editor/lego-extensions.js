@@ -1,4 +1,9 @@
-const ids = ['legoble', 'legomario', 'legoluigi', 'legopeach', 'spikeessential'];
+import {LegoWebBluetooth} from '../extensions/lego-web-bluetooth.js';
+
+const ids = [
+    'legoble', 'legomario', 'legoluigi', 'legopeach', 'spikeessential',
+    'legocsaisingle', 'legocsaidouble', 'legocsaicolor', 'legocsaicontroller'
+];
 const site = new URL('../', import.meta.url);
 const modules = new Map(ids.map(id => [id, new URL(`extensions/${id}.js`, site).href]));
 
@@ -29,8 +34,12 @@ function resolveExtensionURL(input) {
 export async function installLegoExtensions(manager, preload) {
     const fetchExtension = manager.fetchExtension.bind(manager);
     manager.fetchExtension = url => fetchExtension(resolveExtensionURL(url));
+    if (LegoWebBluetooth.isSupported()) {
+        manager.runtime.legoWebBluetooth = LegoWebBluetooth;
+    }
     if (!preload) return;
 
+    if (!manager.isExtensionLoaded('wedo2')) manager.loadExtensionIdSync('wedo2');
     const results = await Promise.allSettled([...modules.values()].map(url => manager.fetchExtension(url)));
     const failures = [];
     for (const result of results) {

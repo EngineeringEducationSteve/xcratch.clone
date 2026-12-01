@@ -12,27 +12,31 @@ export class LegoWebBluetooth {
         this.active = true;
         this.device = null;
         this.server = null;
-        this.notification = null;
-        this.writes = Promise.resolve();
+        this.notifications = new Map();
+        this.characteristics = new Map();
+        this.operations = Promise.resolve();
         this.onDisconnected = this.onDisconnected.bind(this);
         this.requestDevice(options);
     }
 
     async requestDevice(options) {
         // The Xcratch scan button calls this synchronously during the click.
-        const filters = options.filters.map(({services, manufacturerData}) => ({
-            services,
-            manufacturerData: Object.entries(manufacturerData).map(([id, {dataPrefix, mask}]) => {
-                const companyIdentifier = Number(id);
-                if (!dataPrefix.length) return {companyIdentifier};
-                return {
-                    companyIdentifier,
-                    dataPrefix: Uint8Array.from(dataPrefix),
-                    ...(mask && {mask: Uint8Array.from(mask)})
-                };
-            })
-        }));
         try {
+            const filters = options.filters.map(({manufacturerData, ...filter}) => {
+                if (!manufacturerData) return filter;
+                return {
+                    ...filter,
+                    manufacturerData: Object.entries(manufacturerData).map(([id, {dataPrefix, mask}]) => {
+                        const companyIdentifier = Number(id);
+                        if (!dataPrefix.length) return {companyIdentifier};
+                        return {
+                            companyIdentifier,
+                            dataPrefix: Uint8Array.from(dataPrefix),
+                            ...(mask && {mask: Uint8Array.from(mask)})
+                        };
+                    })
+                };
+            });
             const device = await navigator.bluetooth.requestDevice({filters, optionalServices: options.optionalServices});
             if (!this.active) return;
             this.device = device;
@@ -76,12 +80,12 @@ export class LegoWebBluetooth {
         if (!this.active) return;
         this.active = false;
         this.device?.removeEventListener('gattserverdisconnected', this.onDisconnected);
-        if (this.notification) {
-            const {characteristic, listener} = this.notification;
+        for (const [characteristic, listener] of this.notifications) {
             characteristic.removeEventListener('characteristicvaluechanged', listener);
-            this.notification = null;
         }
-        this.device?.gatt.disconnect();
+        this.notifications.clear();
+        this.characteristics.clear();
+        this.device?.gatt?.disconnect();
         this.device = null;
         this.server = null;
         this.runtime.emit(this.runtime.constructor.PERIPHERAL_DISCONNECTED);
@@ -91,40 +95,57 @@ export class LegoWebBluetooth {
         return this.active && Boolean(this.server?.connected);
     }
 
-    startNotifications(serviceId, characteristicId, onMessage) {
-        this.characteristic = this.server.getPrimaryService(serviceId)
-            .then(service => service.getCharacteristic(characteristicId))
-            .then(async characteristic => {
+    enqueue(serviceId, characteristicId, operation) {
+        // Chromium may reject overlapping GATT operations on the same connection.
+        const result = this.operations.then(async () => {
+            if (!this.isConnected()) return;
+            const key = `${serviceId}/${characteristicId}`;
+            let characteristic = this.characteristics.get(key);
+            if (!characteristic) {
+                const service = await this.server.getPrimaryService(serviceId);
+                characteristic = await service.getCharacteristic(characteristicId);
                 if (!this.isConnected()) return;
-                const listener = event => {
-                    const {buffer, byteOffset, byteLength} = event.target.value;
-                    const bytes = new Uint8Array(buffer, byteOffset, byteLength);
-                    onMessage(btoa(String.fromCharCode(...bytes)));
-                };
-                this.notification = {characteristic, listener};
-                characteristic.addEventListener('characteristicvaluechanged', listener);
-                await characteristic.startNotifications();
-                return characteristic;
-            });
-        return this.characteristic;
+                this.characteristics.set(key, characteristic);
+            }
+            return operation(characteristic);
+        });
+        this.operations = result.catch(() => {});
+        return result;
     }
 
-    write(_serviceId, _characteristicId, message, _encoding, withResponse) {
-        // LEGO devices use a single characteristic and send base64 through the existing Hub API.
-        const bytes = Uint8Array.from(atob(message), char => char.charCodeAt(0));
-        this.writes = this.writes.then(async () => {
-            if (!this.isConnected()) return;
-            const characteristic = await this.characteristic;
-            if (!this.isConnected()) return;
-            if (withResponse && characteristic.properties.write) {
+    startNotifications(serviceId, characteristicId, onMessage) {
+        return this.enqueue(serviceId, characteristicId, async characteristic => {
+            if (this.notifications.has(characteristic)) return;
+            const listener = event => onMessage(this.toBase64(event.target.value));
+            this.notifications.set(characteristic, listener);
+            characteristic.addEventListener('characteristicvaluechanged', listener);
+            await characteristic.startNotifications();
+        });
+    }
+
+    toBase64({buffer, byteOffset, byteLength}) {
+        return btoa(String.fromCharCode(...new Uint8Array(buffer, byteOffset, byteLength)));
+    }
+
+    read(serviceId, characteristicId) {
+        return this.enqueue(serviceId, characteristicId, async characteristic => ({
+            message: this.toBase64(await characteristic.readValue())
+        })).catch(error => this.onDisconnected(error));
+    }
+
+    write(serviceId, characteristicId, message, encoding, withResponse) {
+        const bytes = encoding === 'base64' ? Uint8Array.from(atob(message), char => char.charCodeAt(0)) : message;
+        return this.enqueue(serviceId, characteristicId, async characteristic => {
+            if (characteristic.properties.write && (withResponse || !characteristic.properties.writeWithoutResponse)) {
                 await characteristic.writeValueWithResponse(bytes);
             } else {
                 await characteristic.writeValueWithoutResponse(bytes);
             }
+            return true;
         }).catch(error => {
-            if (this.active) this.onDisconnected(error);
+            this.onDisconnected(error);
+            return false;
         });
-        return this.writes;
     }
 
     onDisconnected(event) {

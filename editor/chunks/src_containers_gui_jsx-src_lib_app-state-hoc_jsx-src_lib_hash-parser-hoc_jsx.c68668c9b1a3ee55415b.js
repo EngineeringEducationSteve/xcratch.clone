@@ -1758,7 +1758,16 @@ const AutoScanningStep = props => {
   }), props.phase === PHASES.pressbutton && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_0__.FormattedMessage, {
     defaultMessage: "Press the button on your device.",
     id: "gui.connection.auto-scanning.pressbutton"
-  })), showUpdate && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement(_box_box_jsx__WEBPACK_IMPORTED_MODULE_5__["default"], {
+  })), props.phase === PHASES.prescan && props.connectionCardColors?.length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement("label", {
+    className: (_connection_modal_css__WEBPACK_IMPORTED_MODULE_13___default().bottomAreaItem)
+  }, "Connection card color ", /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement("select", {
+    value: props.cardColor,
+    onChange: props.onCardColorChange
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement("option", {value: ""}, "Any color"),
+  props.connectionCardColors.map(color => /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement("option", {
+    key: color,
+    value: color
+  }, color)))), showUpdate && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement(_box_box_jsx__WEBPACK_IMPORTED_MODULE_5__["default"], {
     className: classnames__WEBPACK_IMPORTED_MODULE_3___default()((_connection_modal_css__WEBPACK_IMPORTED_MODULE_13___default().bottomAreaItem), (_connection_modal_css__WEBPACK_IMPORTED_MODULE_13___default().instructions))
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement(_containers_balanced_formatted_message_jsx__WEBPACK_IMPORTED_MODULE_4__["default"], {
     defaultMessage: "If you don't see your device, you may need to update it to work with Scratch.",
@@ -1811,6 +1820,9 @@ const AutoScanningStep = props => {
   })))));
 };
 AutoScanningStep.propTypes = {
+  cardColor: (prop_types__WEBPACK_IMPORTED_MODULE_14___default().string),
+  connectionCardColors: prop_types__WEBPACK_IMPORTED_MODULE_14___default().arrayOf(prop_types__WEBPACK_IMPORTED_MODULE_14___default().string),
+  onCardColorChange: (prop_types__WEBPACK_IMPORTED_MODULE_14___default().func),
   connectionTipIconURL: (prop_types__WEBPACK_IMPORTED_MODULE_14___default().string),
   onRefresh: (prop_types__WEBPACK_IMPORTED_MODULE_14___default().func),
   onStartScan: (prop_types__WEBPACK_IMPORTED_MODULE_14___default().func),
@@ -2169,7 +2181,7 @@ const ErrorStep = props => /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2__.creat
   className: (_connection_modal_css__WEBPACK_IMPORTED_MODULE_7___default().bottomArea)
 }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2__.createElement("div", {
   className: classnames__WEBPACK_IMPORTED_MODULE_1___default()((_connection_modal_css__WEBPACK_IMPORTED_MODULE_7___default().bottomAreaItem), (_connection_modal_css__WEBPACK_IMPORTED_MODULE_7___default().instructions))
-}, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_0__.FormattedMessage, {
+}, props.errorMessage || /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_0__.FormattedMessage, {
   defaultMessage: "Oops, looks like something went wrong.",
   id: "gui.connection.error.errorMessage"
 })), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2__.createElement(_dots_jsx__WEBPACK_IMPORTED_MODULE_4__["default"], {
@@ -2198,6 +2210,7 @@ const ErrorStep = props => /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2__.creat
   id: "gui.connection.error.helpbutton"
 })))));
 ErrorStep.propTypes = {
+  errorMessage: (prop_types__WEBPACK_IMPORTED_MODULE_8___default().string),
   connectionIconURL: (prop_types__WEBPACK_IMPORTED_MODULE_8___default().string).isRequired,
   onHelp: (prop_types__WEBPACK_IMPORTED_MODULE_8___default().func),
   onScanning: (prop_types__WEBPACK_IMPORTED_MODULE_8___default().func)
@@ -11454,7 +11467,8 @@ class AutoScanningStep extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
     super(props);
     lodash_bindall__WEBPACK_IMPORTED_MODULE_1___default()(this, ['handlePeripheralListUpdate', 'handlePeripheralScanTimeout', 'handleStartScan', 'handleRefresh']);
     this.state = {
-      phase: _components_connection_modal_auto_scanning_step_jsx__WEBPACK_IMPORTED_MODULE_2__.PHASES.prescan
+      phase: _components_connection_modal_auto_scanning_step_jsx__WEBPACK_IMPORTED_MODULE_2__.PHASES.prescan,
+      cardColor: ''
     };
   }
   componentWillUnmount() {
@@ -11492,14 +11506,17 @@ class AutoScanningStep extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
   }
   handleStartScan() {
     this.bindPeripheralUpdates();
-    this.props.vm.scanForPeripheral(this.props.extensionId);
+    this.props.vm.scanForPeripheral(this.props.extensionId, {cardColor: this.state.cardColor});
     this.setState({
       phase: _components_connection_modal_auto_scanning_step_jsx__WEBPACK_IMPORTED_MODULE_2__.PHASES.pressbutton
     });
   }
   render() {
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0__.createElement(_components_connection_modal_auto_scanning_step_jsx__WEBPACK_IMPORTED_MODULE_2__["default"], {
+      cardColor: this.state.cardColor,
+      connectionCardColors: this.props.connectionCardColors,
       connectionTipIconURL: this.props.connectionTipIconURL,
+      onCardColorChange: event => this.setState({cardColor: event.target.value}),
       phase: this.state.phase,
       title: this.props.extensionId,
       onRefresh: this.handleRefresh,
@@ -11509,6 +11526,7 @@ class AutoScanningStep extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
   }
 }
 AutoScanningStep.propTypes = {
+  connectionCardColors: prop_types__WEBPACK_IMPORTED_MODULE_4___default().arrayOf(prop_types__WEBPACK_IMPORTED_MODULE_4___default().string),
   connectionTipIconURL: (prop_types__WEBPACK_IMPORTED_MODULE_4___default().string),
   extensionId: (prop_types__WEBPACK_IMPORTED_MODULE_4___default().string).isRequired,
   onConnecting: (prop_types__WEBPACK_IMPORTED_MODULE_4___default().func).isRequired,
@@ -12761,7 +12779,8 @@ class ConnectionModal extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
   }
   handleScanning() {
     this.setState({
-      phase: _components_connection_modal_connection_modal_jsx__WEBPACK_IMPORTED_MODULE_2__.PHASES.scanning
+      phase: _components_connection_modal_connection_modal_jsx__WEBPACK_IMPORTED_MODULE_2__.PHASES.scanning,
+      errorMessage: null
     });
   }
   handleConnecting(peripheralId) {
@@ -12793,7 +12812,15 @@ class ConnectionModal extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
       this.props.onCancel();
     }
   }
-  handleError() {
+  handleError(error) {
+    if (error?.extensionId && error.extensionId !== this.props.extensionId) return;
+    if (this.state.extension?.webBluetoothOnly) {
+      this.setState({
+        phase: _components_connection_modal_connection_modal_jsx__WEBPACK_IMPORTED_MODULE_2__.PHASES.error,
+        errorMessage: error?.message
+      });
+      return;
+    }
     // Assume errors that come in during scanning phase are the result of not
     // having scratch-link installed.
     if (this.state.phase === _components_connection_modal_connection_modal_jsx__WEBPACK_IMPORTED_MODULE_2__.PHASES.scanning || this.state.phase === _components_connection_modal_connection_modal_jsx__WEBPACK_IMPORTED_MODULE_2__.PHASES.unavailable) {
@@ -12861,7 +12888,9 @@ class ConnectionModal extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
       connectionIconURL: this.state.extension && this.state.extension.connectionIconURL,
       connectionSmallIconURL: this.state.extension && this.state.extension.connectionSmallIconURL,
       connectionTipIconURL: this.state.extension && this.state.extension.connectionTipIconURL,
+      connectionCardColors: this.state.extension?.connectionCardColors,
       extensionId: this.props.extensionId,
+      errorMessage: this.state.errorMessage,
       name: this.state.extension && this.state.extension.name,
       phase: this.state.phase,
       title: this.props.extensionId,
@@ -14087,7 +14116,7 @@ class ExtensionLibrary extends react__WEBPACK_IMPORTED_MODULE_1__.PureComponent 
   }
   handleItemSelect(item) {
     let id = item.extensionId;
-    if (id && item.extensionURL && item.launchPeripheralConnectionFlow &&
+    if (id && (item.extensionURL || id === 'wedo2') && item.launchPeripheralConnectionFlow &&
         this.props.vm.extensionManager.isExtensionLoaded(id)) {
       this.props.onCategorySelected(id);
       return;
