@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SJCOE FabLab - LEGO WeDo 1.0 Block Studio</title>
+  <!-- Load Google Blockly -->
+  <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
+  <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+  <script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
+  <script src="https://unpkg.com/blockly@10.4.3/msg/en.js"></script>
+  <style>
+    :root {
+      --bg-dark: #1e293b;
+      --bg-panel: #0f172a;
+      --accent: #eab308;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --text: #f8fafc;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; display: flex; flex-direction: column; height: 100vh; background: var(--bg-dark); color: var(--text); overflow: hidden; }
+    
+    /* Header Bar */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 20px; background: var(--bg-panel); border-bottom: 2px solid #334155;
+    }
+
+    /* Official SJCOE FabLab Branding */
+    .brand { display: flex; align-items: baseline; gap: 10px; user-select: none; }
+    .sjcoe-wordmark {
+      color: #ffffff; /* Pure white on dark background */
+      font-size: 1.35rem; /* Strictly >= FabLab size */
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    body.light-theme .sjcoe-wordmark {
+      color: #000000; /* Pure black if switched to a light background */
+    }
+    .fablab-wordmark {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      display: inline-flex;
+    }
+    .fab-f  { color: #ef4444; } /* Red */
+    .fab-a1 { color: #f97316; } /* Orange */
+    .fab-b1 { color: #eab308; } /* Yellow */
+    .fab-l  { color: #3b82f6; } /* Blue */
+    .fab-a2 { color: #22c55e; } /* Green */
+    .fab-b2 { color: #a855f7; } /* Purple */
+
+    .brand span.badge {
+      align-self: center;
+      background: #334155; color: #f8fafc; padding: 3px 8px;
+      border-radius: 6px; font-size: 0.78rem; font-weight: 700; margin-left: 4px;
+    }
+    
+    .controls { display: flex; gap: 10px; align-items: center; }
+    button {
+      border: none; border-radius: 6px; padding: 8px 16px; font-weight: 600; cursor: pointer;
+      font-size: 0.9rem; transition: opacity 0.15s, transform 0.05s;
+    }
+    button:active { transform: scale(0.97); }
+    button:hover { opacity: 0.9; }
+    #btnConnect { background: var(--blue); color: white; }
+    #btnRun { background: var(--green); color: #000; }
+    #btnStop { background: var(--red); color: white; }
+    .btn-secondary { background: #334155; color: white; }
+
+    /* Main Workspace Layout */
+    main { display: flex; flex: 1; overflow: hidden; }
+    #blocklyDiv { flex: 1; height: 100%; }
+    
+    /* Right Telemetry & Console Sidebar */
+    aside {
+      width: 320px; background: var(--bg-panel); border-left: 2px solid #334155;
+      display: flex; flex-direction: column; padding: 14px; gap: 12px; overflow-y: auto;
+    }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; }
+    .card h3 { margin: 0 0 8px 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; }
+    
+    .status-row { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 8px; font-size: 0.9rem; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--red); }
+    .dot.connected { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+    .port-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .port-box { background: #0f172a; padding: 8px 10px; border-radius: 6px; border: 1px solid #334155; }
+    .port-title { font-size: 0.72rem; color: #94a3b8; font-weight: 700; }
+    .port-device { font-size: 0.85rem; font-weight: 700; color: var(--accent); margin: 3px 0; }
+    .port-val { font-size: 1rem; font-family: monospace; }
+
+    /* Live Keyboard Pad */
+    .keypad-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; user-select: none; }
+    .keypad-row { display: flex; gap: 5px; width: 100%; justify-content: center; }
+    .key-cap {
+      min-width: 54px; height: 34px; background: #0f172a; border: 1px solid #475569;
+      border-bottom: 3px solid #475569; border-radius: 6px; color: #cbd5e1;
+      font-size: 0.75rem; font-weight: 700; display: flex; align-items: center;
+      justify-content: center; cursor: pointer; transition: all 0.06s;
+    }
+    .key-cap.space-cap { width: 172px; }
+    .key-cap.active {
+      background: var(--blue); color: #ffffff; border-color: #60a5fa;
+      border-bottom-width: 1px; transform: translateY(2px);
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+    }
+    .key-hint { font-size: 0.72rem; color: #94a3b8; text-align: center; margin-top: 4px; }
+
+    .manual-row { display: flex; gap: 6px; margin-top: 4px; }
+    .manual-row button { flex: 1; padding: 6px; font-size: 0.78rem; }
+
+    #consoleBox {
+      flex: 1; background: #020617; border: 1px solid #334155; border-radius: 6px;
+      padding: 10px; font-family: monospace; font-size: 0.8rem; overflow-y: auto;
+      color: #cbd5e1; white-space: pre-wrap; min-height: 110px;
+    }
+    .raw-bytes { font-family: monospace; font-size: 0.72rem; color: #64748b; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand" aria-label="SJCOE FabLab WeDo 1.0 USB">
+    <span class="sjcoe-wordmark">SJCOE</span>
+    <span class="fablab-wordmark" aria-hidden="true">
+      <span class="fab-f">F</span><span class="fab-a1">a</span><span class="fab-b1">b</span><span class="fab-l">L</span><span class="fab-a2">a</span><span class="fab-b2">b</span>
+    </span>
+    <span class="badge">WeDo 1.0 USB</span>
+  </div>
+  <div class="controls">
+    <button id="btnConnect" onclick="connectWeDo(); this.blur();">🔌 Connect WeDo Hub</button>
+    <button id="btnRun" onclick="runCode(); this.blur();">▶ Run Program</button>
+    <button id="btnStop" onclick="stopAll(); this.blur();">⏹ Stop</button>
+    <button class="btn-secondary" onclick="saveWorkspace(); this.blur();">💾 Save</button>
+    <button class="btn-secondary" onclick="document.getElementById('fileInput').click(); this.blur();">📂 Load</button>
+    <input type="file" id="fileInput" accept=".json" style="display:none" onchange="loadWorkspace(event)">
+  </div>
+</header>
+
+<main>
+  <div id="blocklyDiv"></div>
+  <aside>
+    <div class="card">
+      <h3>Hub Status</h3>
+      <div class="status-row">
+        <div id="statusDot" class="dot"></div>
+        <span id="statusText">Disconnected</span>
+      </div>
+      <div class="port-grid">
+        <div class="port-box">
+          <div class="port-title">PORT A</div>
+          <div id="portADev" class="port-device">Empty</div>
+          <div id="portAVal" class="port-val">--</div>
+        </div>
+        <div class="port-box">
+          <div class="port-title">PORT B</div>
+          <div id="portBDev" class="port-device">Empty</div>
+          <div id="portBVal" class="port-val">--</div>
+        </div>
+      </div>
+      <div id="rawBytes" class="raw-bytes">HID In: [ -- ]</div>
+    </div>
+
+    <div class="card">
+      <h3>Live Keyboard / Drive Pad</h3>
+      <div class="keypad-wrap">
+        <div class="keypad-row">
+          <div class="key-cap" data-vkey="UP">▲ / W</div>
+        </div>
+        <div class="keypad-row">
+          <div class="key-cap" data-vkey="LEFT">◄ / A</div>
+          <div class="key-cap" data-vkey="DOWN">▼ / S</div>
+          <div class="key-cap" data-vkey="RIGHT">► / D</div>
+        </div>
+        <div class="keypad-row">
+          <div class="key-cap space-cap" data-vkey="SPACE">SPACE</div>
+        </div>
+      </div>
+      <div class="key-hint">Use keyboard or click/tap buttons above</div>
+    </div>
+
+    <div class="card">
+      <h3>Quick Hardware Test</h3>
+      <div class="port-title">Port A / Port B Manual Pulse</div>
+      <div class="manual-row">
+        <button class="btn-secondary" onmousedown="setMotor('A', 100)" onmouseup="setMotor('A', 0)">A Fwd</button>
+        <button class="btn-secondary" onmousedown="setMotor('A', -100)" onmouseup="setMotor('A', 0)">A Rev</button>
+        <button class="btn-secondary" onmousedown="setMotor('B', 100)" onmouseup="setMotor('B', 0)">B Fwd</button>
+        <button class="btn-secondary" onmousedown="setMotor('B', -100)" onmouseup="setMotor('B', 0)">B Rev</button>
+      </div>
+    </div>
+
+    <div class="card" style="flex:1; display:flex; flex-direction:column;">
+      <h3>Program Console</h3>
+      <div id="consoleBox">Ready. Plug in LEGO WeDo 1.0 Hub and click Connect.</div>
+    </div>
+  </aside>
+</main>
+
+<!-- Blockly Toolbox XML -->
+<xml id="toolbox" style="display: none">
+  <category name="Keyboard" colour="#3b82f6">
+    <block type="wedo_when_key">
+      <field name="EVENT">DOWN</field>
+      <field name="KEY">UP</field>
+    </block>
+    <block type="wedo_when_key">
+      <field name="EVENT">UP</field>
+      <field name="KEY">UP</field>
+    </block>
+    <block type="wedo_key_pressed">
+      <field name="KEY">UP</field>
+    </block>
+    <block type="wedo_wait_key">
+      <field name="KEY">SPACE</field>
+    </block>
+  </category>
+
+  <category name="WeDo Motors" colour="#eab308">
+    <block type="wedo_motor_on">
+      <field name="PORT">ALL</field>
+      <value name="POWER"><shadow type="math_number"><field name="NUM">100</field></shadow></value>
+    </block>
+    <block type="wedo_motor_for">
+      <field name="PORT">ALL</field>
+      <value name="POWER"><shadow type="math_number"><field name="NUM">100</field></shadow></value>
+      <value name="SECS"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+    </block>
+    <block type="wedo_motor_dir">
+      <field name="PORT">ALL</field>
+      <field name="DIR">1</field>
+    </block>
+    <block type="wedo_motor_stop">
+      <field name="PORT">ALL</field>
+    </block>
+  </category>
+
+  <category name="WeDo Sensors" colour="#06b6d4">
+    <block type="wedo_distance"></block>
+    <block type="wedo_tilt_code"></block>
+    <block type="wedo_tilt_is"></block>
+  </category>
+
+  <category name="Control & Timing" colour="#f97316">
+    <block type="wedo_wait">
+      <value name="SECS"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+    </block>
+    <block type="wedo_wait_until"></block>
+    <block type="wedo_forever"></block>
+    <block type="controls_repeat_ext">
+      <value name="TIMES"><shadow type="math_number"><field name="NUM">5</field></shadow></value>
+    </block>
+    <block type="controls_whileUntil"></block>
+    <block type="controls_if"></block>
+  </category>
+
+  <category name="Logic & Math" colour="#8b5cf6">
+    <block type="logic_compare"></block>
+    <block type="logic_operation"></block>
+    <block type="logic_negate"></block>
+    <block type="math_number"></block>
+    <block type="math_arithmetic"></block>
+    <block type="math_random_int">
+      <value name="FROM"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+      <value name="TO"><shadow type="math_number"><field name="NUM">100</field></shadow></value>
+    </block>
+  </category>
+
+  <category name="Sound & Log" colour="#ec4899">
+    <block type="wedo_beep">
+      <value name="FREQ"><shadow type="math_number"><field name="NUM">440</field></shadow></value>
+      <value name="SECS"><shadow type="math_number"><field name="NUM">0.3</field></shadow></value>
+    </block>
+    <block type="wedo_log">
+      <value name="TEXT"><shadow type="text"><field name="TEXT">Hello SJCOE FabLab!</field></shadow></value>
+    </block>
+    <block type="text"></block>
+    <block type="text_join"></block>
+  </category>
+
+  <category name="Variables" colour="#ef4444" custom="VARIABLE"></category>
+</xml>
+
+<script>
+/* =========================================================================
+   1. LEGO WeDo 1.0 USB HID DRIVER (Vendor: 0x0694, Product: 0x0003)
+   ========================================================================= */
+const WEDO_VENDOR_ID = 0x0694;
+const WEDO_PRODUCT_ID = 0x0003;
+
+let hidDevice = null;
+let motorState = { A: 0, B: 0, dirA: 1, dirB: 1 };
+let lastSentA = null;
+let lastSentB = null;
+let isProgramRunning = false;
+let currentRunId = 0;
+
+const sensorState = {
+  portA: { type: 'Empty', rawVal: 0, id: 0 },
+  portB: { type: 'Empty', rawVal: 0, id: 0 },
+  distance: 100,
+  tilt: 0,
+  tiltName: 'Flat'
+};
+
+function logMsg(msg) {
+  const box = document.getElementById('consoleBox');
+  const time = new Date().toLocaleTimeString([], { hour12: false });
+  box.textContent += `\n[${time}] ${msg}`;
+  box.scrollTop = box.scrollHeight;
+}
+
+async function connectWeDo() {
+  if (!('hid' in navigator)) {
+    alert('WebHID is not supported in this browser. Please open this file in Google Chrome or Microsoft Edge.');
+    return;
+  }
+  try {
+    const devices = await navigator.hid.requestDevice({
+      filters: [{ vendorId: WEDO_VENDOR_ID, productId: WEDO_PRODUCT_ID }]
+    });
+    if (!devices.length) return;
+
+    hidDevice = devices[0];
+    if (!hidDevice.opened) await hidDevice.open();
+
+    hidDevice.addEventListener('inputreport', handleInputReport);
+    updateConnectionUI(true);
+    logMsg('Connected to LEGO WeDo 1.0 USB Hub!');
+    await sendMotorPacket(true);
+  } catch (err) {
+    logMsg('Connection error: ' + err.message);
+  }
+}
+
+navigator.hid?.addEventListener('disconnect', (e) => {
+  if (e.device === hidDevice) {
+    hidDevice = null;
+    stopAll();
+    updateConnectionUI(false);
+    logMsg('WeDo Hub unplugged.');
+  }
+});
+
+function updateConnectionUI(connected) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  const btn = document.getElementById('btnConnect');
+  if (connected) {
+    dot.classList.add('connected');
+    txt.textContent = 'Connected (USB HID)';
+    btn.textContent = '✅ Hub Connected';
+  } else {
+    dot.classList.remove('connected');
+    txt.textContent = 'Disconnected';
+    btn.textContent = '🔌 Connect WeDo Hub';
+  }
+}
+
+function handleInputReport(event) {
+  const bytes = new Uint8Array(event.data.buffer);
+  document.getElementById('rawBytes').textContent =
+    'HID In: [ ' + Array.from(bytes).map(b => b.toString().padStart(3, ' ')).join(', ') + ' ]';
+
+  if (bytes.length >= 6) {
+    parsePort('A', bytes[2], bytes[3]);
+    parsePort('B', bytes[4], bytes[5]);
+  }
+}
+
+function identifyDevice(id) {
+  if (id >= 35 && id <= 42) return 'Tilt Sensor';
+  if (id >= 170 && id <= 182) return 'Distance Sensor';
+  if (id >= 234 && id <= 242) return 'Empty';
+  if ((id >= 95 && id <= 105) || (id >= 198 && id <= 210) || id <= 5 || id >= 250) return 'Motor';
+  return `Device (${id})`;
+}
+
+function decodeTilt(raw) {
+  if (raw >= 10 && raw <= 45) return { code: 3, name: 'Up' };
+  if (raw >= 60 && raw <= 95) return { code: 2, name: 'Right' };
+  if (raw >= 120 && raw <= 145) return { code: 0, name: 'Flat' };
+  if (raw >= 165 && raw <= 195) return { code: 1, name: 'Down' };
+  if (raw >= 215 && raw <= 245) return { code: 4, name: 'Left' };
+  return { code: 0, name: 'Flat' };
+}
+
+function decodeDistance(raw) {
+  const clamped = Math.max(68, Math.min(212, raw));
+  return Math.round(((clamped - 68) / (212 - 68)) * 100);
+}
+
+function parsePort(portLetter, val, id) {
+  const type = identifyDevice(id);
+  const devEl = document.getElementById(portLetter === 'A' ? 'portADev' : 'portBDev');
+  const valEl = document.getElementById(portLetter === 'A' ? 'portAVal' : 'portBVal');
+  devEl.textContent = type;
+
+  if (type === 'Tilt Sensor') {
+    const t = decodeTilt(val);
+    sensorState.tilt = t.code;
+    sensorState.tiltName = t.name;
+    valEl.textContent = `${t.name} (${t.code})`;
+  } else if (type === 'Distance Sensor') {
+    const d = decodeDistance(val);
+    sensorState.distance = d;
+    valEl.textContent = `${d}%`;
+  } else if (type === 'Motor') {
+    const pwr = portLetter === 'A' ? motorState.A : motorState.B;
+    valEl.textContent = `Pwr: ${pwr}%`;
+  } else {
+    valEl.textContent = '--';
+  }
+}
+
+function powerToByte(power) {
+  let p = Math.max(-100, Math.min(100, Math.round(power)));
+  if (p === 0) return 0;
+  const scaled = Math.round(30 + (Math.abs(p) / 100) * 97);
+  return p > 0 ? (scaled & 0xFF) : ((-scaled) & 0xFF);
+}
+
+async function sendMotorPacket(force = false) {
+  if (!hidDevice || !hidDevice.opened) return;
+  const byteA = powerToByte(motorState.A);
+  const byteB = powerToByte(motorState.B);
+  // Avoid flooding USB bus inside tight 60Hz keyboard loops if motor speeds haven't changed
+  if (!force && byteA === lastSentA && byteB === lastSentB) return;
+  lastSentA = byteA;
+  lastSentB = byteB;
+
+  const packet = new Uint8Array([0x40, byteA, byteB, 0x00, 0x00, 0x00, 0x00, 0x00]);
+  try {
+    await hidDevice.sendReport(0x00, packet);
+  } catch (e) {
+    console.warn('HID write error:', e);
+  }
+}
+
+async function setMotor(port, power) {
+  if (port === 'A' || port === 'ALL') motorState.A = power * motorState.dirA;
+  if (port === 'B' || port === 'ALL') motorState.B = power * motorState.dirB;
+  await sendMotorPacket();
+}
+
+function setMotorDirection(port, dir) {
+  const d = Number(dir);
+  if (port === 'A' || port === 'ALL') {
+    if (d === 0) motorState.dirA *= -1;
+    else motorState.dirA = d;
+  }
+  if (port === 'B' || port === 'ALL') {
+    if (d === 0) motorState.dirB *= -1;
+    else motorState.dirB = d;
+  }
+}
+
+let audioCtx = null;
+function playTone(freq, durationSec) {
+  return new Promise(resolve => {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationSec);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + durationSec);
+    setTimeout(resolve, durationSec * 1000);
+  });
+}
+
+/* =========================================================================
+   2. KEYBOARD TRACKING & ON-SCREEN DRIVE PAD
+   ========================================================================= */
+const activeKeys = new Set(); // Stores physical codes ('ArrowUp', 'KeyW', 'Space', etc.) + virtual pad keys
+
+const KEY_ALIASES = {
+  'UP':         ['ArrowUp', 'KeyW', 'V_UP'],
+  'DOWN':       ['ArrowDown', 'KeyS', 'V_DOWN'],
+  'LEFT':       ['ArrowLeft', 'KeyA', 'V_LEFT'],
+  'RIGHT':      ['ArrowRight', 'KeyD', 'V_RIGHT'],
+  'ARROW_UP':   ['ArrowUp', 'V_UP'],
+  'ARROW_DOWN': ['ArrowDown', 'V_DOWN'],
+  'ARROW_LEFT': ['ArrowLeft', 'V_LEFT'],
+  'ARROW_RIGHT':['ArrowRight', 'V_RIGHT'],
+  'KEY_W':      ['KeyW'],
+  'KEY_A':      ['KeyA'],
+  'KEY_S':      ['KeyS'],
+  'KEY_D':      ['KeyD'],
+  'SPACE':      ['Space', 'V_SPACE'],
+  'DIGIT_1':    ['Digit1', 'Numpad1'],
+  'DIGIT_2':    ['Digit2', 'Numpad2'],
+  'DIGIT_3':    ['Digit3', 'Numpad3'],
+  'DIGIT_4':    ['Digit4', 'Numpad4']
+};
+
+function isVirtualKeyPressed(keyOption) {
+  if (keyOption === 'ANY') return activeKeys.size > 0;
+  const codes = KEY_ALIASES[keyOption] || [keyOption];
+  return codes.some(c => activeKeys.has(c));
+}
+
+function doesEventMatchKeyOption(code, keyOption) {
+  if (keyOption === 'ANY') return true;
+  const codes = KEY_ALIASES[keyOption] || [keyOption];
+  return codes.includes(code);
+}
+
+function isTypingInField(target) {
+  if (!target) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable;
+}
+
+function refreshKeyPadUI() {
+  document.querySelectorAll('.key-cap').forEach(cap => {
+    const vkey = cap.getAttribute('data-vkey');
+    cap.classList.toggle('active', isVirtualKeyPressed(vkey));
+  });
+}
+
+window.addEventListener('keydown', (e) => {
+  if (isTypingInField(e.target)) return;
+
+  // Prevent browser scrolling on Arrow keys & Space when driving
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+    e.preventDefault();
+  }
+  if (e.repeat) return; // Ignore OS auto-repeat so hat blocks fire cleanly once per press
+
+  activeKeys.add(e.code);
+  refreshKeyPadUI();
+  triggerKeyHatBlocks('DOWN', e.code);
+});
+
+window.addEventListener('keyup', (e) => {
+  if (activeKeys.has(e.code)) {
+    activeKeys.delete(e.code);
+    refreshKeyPadUI();
+    triggerKeyHatBlocks('UP', e.code);
+  }
+});
+
+window.addEventListener('blur', () => {
+  activeKeys.clear();
+  refreshKeyPadUI();
+});
+
+// Make sidebar Drive Pad clickable / touchable for Chromebook touchscreens
+document.querySelectorAll('.key-cap').forEach(cap => {
+  const vCode = 'V_' + cap.getAttribute('data-vkey');
+  const press = (e) => {
+    e.preventDefault();
+    if (!activeKeys.has(vCode)) {
+      activeKeys.add(vCode);
+      refreshKeyPadUI();
+      triggerKeyHatBlocks('DOWN', vCode);
+    }
+  };
+  const release = (e) => {
+    e.preventDefault();
+    if (activeKeys.has(vCode)) {
+      activeKeys.delete(vCode);
+      refreshKeyPadUI();
+      triggerKeyHatBlocks('UP', vCode);
+    }
+  };
+  cap.addEventListener('mousedown', press);
+  cap.addEventListener('mouseup', release);
+  cap.addEventListener('mouseleave', release);
+  cap.addEventListener('touchstart', press, { passive: false });
+  cap.addEventListener('touchend', release);
+});
+
+/* =========================================================================
+   3. DEFINE CUSTOM WEDO 1.0 & KEYBOARD BLOCKLY BLOCKS
+   ========================================================================= */
+const KEY_DROPDOWN_OPTIONS = [
+  ["Up Arrow or W", "UP"],
+  ["Down Arrow or S", "DOWN"],
+  ["Left Arrow or A", "LEFT"],
+  ["Right Arrow or D", "RIGHT"],
+  ["Spacebar", "SPACE"],
+  ["Up Arrow only", "ARROW_UP"],
+  ["Down Arrow only", "ARROW_DOWN"],
+  ["Left Arrow only", "ARROW_LEFT"],
+  ["Right Arrow only", "ARROW_RIGHT"],
+  ["W key only", "KEY_W"],
+  ["A key only", "KEY_A"],
+  ["S key only", "KEY_S"],
+  ["D key only", "KEY_D"],
+  ["Number 1", "DIGIT_1"],
+  ["Number 2", "DIGIT_2"],
+  ["Number 3", "DIGIT_3"],
+  ["Number 4", "DIGIT_4"],
+  ["Any key", "ANY"]
+];
+
+Blockly.defineBlocksWithJsonArray([
+  // KEYBOARD BLOCKS
+  {
+    "type": "wedo_when_key",
+    "message0": "when %1 %2 %3 %4",
+    "args0": [
+      { "type": "field_dropdown", "name": "KEY", "options": KEY_DROPDOWN_OPTIONS },
+      { "type": "field_dropdown", "name": "EVENT", "options": [["pressed", "DOWN"], ["released", "UP"]] },
+      { "type": "input_dummy" },
+      { "type": "input_statement", "name": "DO" }
+    ],
+    "colour": "#3b82f6",
+    "tooltip": "Runs the blocks inside as soon as the chosen key is pressed or released."
+  },
+  {
+    "type": "wedo_key_pressed",
+    "message0": "key %1 is held down ?",
+    "args0": [
+      { "type": "field_dropdown", "name": "KEY", "options": KEY_DROPDOWN_OPTIONS }
+    ],
+    "output": "Boolean",
+    "colour": "#3b82f6",
+    "tooltip": "True while the selected key is being held down."
+  },
+  {
+    "type": "wedo_wait_key",
+    "message0": "wait until key %1 pressed",
+    "args0": [
+      { "type": "field_dropdown", "name": "KEY", "options": KEY_DROPDOWN_OPTIONS }
+    ],
+    "previousStatement": null,
+    "nextStatement": null,
+    "colour": "#3b82f6"
+  },
+
+  // MOTOR BLOCKS
+  {
+    "type": "wedo_motor_on",
+    "message0": "turn motor %1 on at power %2 %%",
+    "args0": [
+      { "type": "field_dropdown", "name": "PORT", "options": [["Both (A+B)", "ALL"], ["Port A", "A"], ["Port B", "B"]] },
+      { "type": "input_value", "name": "POWER", "check": "Number" }
+    ],
+    "previousStatement": null,
+    "nextStatement": null,
+    "colour": "#eab308"
+  },
+  {
+    "type": "wedo_motor_for",
+    "message0": "run motor %1 at power %2 %% for %3 secs",
+    "args0": [
+      { "type": "field_dropdown", "name": "PORT", "options": [["Both (A+B)", "ALL"], ["Port A", "A"], ["Port B", "B"]] },
+      { "type": "input_value", "name": "POWER", "check": "Number" },
+      { "type": "input_value", "name": "SECS", "check": "Number" }
+    ],
+    "previousStatement": null,
+    "nextStatement": null,
+    "colour": "#eab308"
+  },
+  {
+    "type": "wedo_motor_dir",
+    "message0": "set motor %1 direction %2",
+    "args0": [
+      { "type": "field_dropdown", "name": "PORT", "options": [["Both (A+B)", "ALL"], ["Port A", "A"], ["Port B", "B"]] },
+      { "type": "field_dropdown", "name": "DIR", "options": [["this way (forward)", "1"], ["that way (reverse)", "-1"], ["reverse current", "0"]] }
+    ],
+    "previousStatement": null,
+    "nextStatement": null,
+    "colour": "#eab308"
+  },
+  {
+    "type": "wedo_motor_stop",
+    "message0": "stop motor %1",
+    "args0": [
+      { "type": "field_dropdown", "name": "PORT", "options": [["Both (A+B)", "ALL"], ["Port A", "A"], ["Port B", "B"]] }
+    ],
+    "previousStatement": null,
+    "nextStatement": null,
+    "colour": "#eab308"
+  },
+
+  // SENSOR BLOCKS
+  {
+    "type": "wedo_distance",
+    "message0": "distance sensor (0-100)",
+    "output": "Number",
+    "colour": "#06b6d4"
+  },
+  {
+    "type": "wedo_tilt_code",
+    "message0": "tilt sensor number (0-4)",
+    "output": "Number",
+    "colour": "#06b6d4"
+  },
+  {
+    "type": "wedo_tilt_is",
+    "message0": "tilt sensor is %1 ?",
+    "args0": [
+      { "type": "field_dropdown", "name": "TILT", "options": [
+        ["Flat (0)", "0"], ["Tilted Down (1)", "1"], ["Tilted Right (2)", "2"],
+        ["Tilted Up (3)", "3"], ["Tilted Left (4)", "4"], ["Any Tilt", "ANY"]
+      ]}
+    ],
+    "output": "Boolean",
+    "colour": "#06b6d4"
+  },
+
+  // CONTROL & SOUND BLOCKS
+  {
+    "type": "wedo_wait",
+    "message0": "wait %1 seconds",
+    "args0": [{ "type": "input_value", "name": "SECS", "check": "Number" }],
+    "previousStatement": null,
+    "nextStatement": null,
+    "colour": "#f97316"
+  },
+  {
+    "type": "wedo_wait_until",
+    "message0": "wait until %1",
+    "args0": [{ "type": "input_value", "name": "COND", "check": "Boolean" }],
+    "previousStatement": null,
+    "nextStatement": null,
+    "colour": "#f97316"
+  },
+  {
+    "type": "wedo_forever",
+    "message0": "forever %1 %2",
+    "args0": [
+      { "type": "input_dummy" },
+      { "type": "input_statement", "name": "DO" }
+    ],
+    "previousStatement": null,
+    "colour": "#f97316"
+  },
+  {
+    "type": "wedo_beep",
+    "message0": "play tone %1 Hz for %2 secs",
+    "args0": [
+      { "type": "input_value", "name": "FREQ", "check": "Number" },
+      { "type": "input_value", "name": "SECS", "check": "Number" }
+    ],
+    "previousStatement": null,
+    "nextStatement": null,
+    "colour": "#ec4899"
+  },
+  {
+    "type": "wedo_log",
+    "message0": "print to console %1",
+    "args0": [{ "type": "input_value", "name": "TEXT" }],
+    "previousStatement": null,
+    "nextStatement": null,
+    "colour": "#ec4899"
+  }
+]);
+
+const jsGen = javascript.javascriptGenerator;
+
+// Hat blocks are event-driven, so exclude them from normal top-level Run flow
+jsGen.forBlock['wedo_when_key'] = function() {
+  return '';
+};
+
+jsGen.forBlock['wedo_key_pressed'] = function(block) {
+  const key = block.getFieldValue('KEY');
+  return [`api.isKeyDown('${key}')`, jsGen.ORDER_FUNCTION_CALL];
+};
+
+jsGen.forBlock['wedo_wait_key'] = function(block) {
+  const key = block.getFieldValue('KEY');
+  return `while (!api.isKeyDown('${key}')) { await api.wait(0.03); }\n`;
+};
+
+jsGen.forBlock['wedo_motor_on'] = function(block) {
+  const port = block.getFieldValue('PORT');
+  const pwr = jsGen.valueToCode(block, 'POWER', jsGen.ORDER_NONE) || '100';
+  return `await api.motorOn('${port}', ${pwr});\n`;
+};
+
+jsGen.forBlock['wedo_motor_for'] = function(block) {
+  const port = block.getFieldValue('PORT');
+  const pwr = jsGen.valueToCode(block, 'POWER', jsGen.ORDER_NONE) || '100';
+  const secs = jsGen.valueToCode(block, 'SECS', jsGen.ORDER_NONE) || '1';
+  return `await api.motorOn('${port}', ${pwr});\nawait api.wait(${secs});\nawait api.motorOn('${port}', 0);\n`;
+};
+
+jsGen.forBlock['wedo_motor_dir'] = function(block) {
+  const port = block.getFieldValue('PORT');
+  const dir = block.getFieldValue('DIR');
+  return `api.motorDir('${port}', ${dir});\n`;
+};
+
+jsGen.forBlock['wedo_motor_stop'] = function(block) {
+  const port = block.getFieldValue('PORT');
+  return `await api.motorOn('${port}', 0);\n`;
+};
+
+jsGen.forBlock['wedo_distance'] = function() {
+  return [`api.getDistance()`, jsGen.ORDER_FUNCTION_CALL];
+};
+
+jsGen.forBlock['wedo_tilt_code'] = function() {
+  return [`api.getTilt()`, jsGen.ORDER_FUNCTION_CALL];
+};
+
+jsGen.forBlock['wedo_tilt_is'] = function(block) {
+  const t = block.getFieldValue('TILT');
+  if (t === 'ANY') return [`(api.getTilt() !== 0)`, jsGen.ORDER_RELATIONAL];
+  return [`(api.getTilt() === ${t})`, jsGen.ORDER_EQUALITY];
+};
+
+jsGen.forBlock['wedo_wait'] = function(block) {
+  const secs = jsGen.valueToCode(block, 'SECS', jsGen.ORDER_NONE) || '1';
+  return `await api.wait(${secs});\n`;
+};
+
+jsGen.forBlock['wedo_wait_until'] = function(block) {
+  const cond = jsGen.valueToCode(block, 'COND', jsGen.ORDER_NONE) || 'false';
+  return `while (!(${cond})) { await api.wait(0.03); }\n`;
+};
+
+jsGen.forBlock['wedo_forever'] = function(block) {
+  const branch = jsGen.statementToCode(block, 'DO');
+  return `while (true) {\n  await api.step();\n${branch}}\n`;
+};
+
+jsGen.forBlock['wedo_beep'] = function(block) {
+  const freq = jsGen.valueToCode(block, 'FREQ', jsGen.ORDER_NONE) || '440';
+  const secs = jsGen.valueToCode(block, 'SECS', jsGen.ORDER_NONE) || '0.3';
+  return `await api.beep(${freq}, ${secs});\n`;
+};
+
+jsGen.forBlock['wedo_log'] = function(block) {
+  const txt = jsGen.valueToCode(block, 'TEXT', jsGen.ORDER_NONE) || '""';
+  return `api.log(${txt});\n`;
+};
+
+/* =========================================================================
+   4. WORKSPACE INITIALIZATION & EXECUTION ENGINE
+   ========================================================================= */
+const workspace = Blockly.inject('blocklyDiv', {
+  toolbox: document.getElementById('toolbox'),
+  grid: { spacing: 20, length: 3, colour: '#cbd5e1', snap: true },
+  zoom: { controls: true, wheel: true, startScale: 0.95 },
+  trashcan: true
+});
+
+// Starter Program: 2-Motor Tank Drive with Arrow Keys / WASD + Spacebar Horn
+const starterXml = `
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <block type="wedo_log" x="30" y="25">
+    <value name="TEXT"><shadow type="text"><field name="TEXT">Drive ready! Use Arrow Keys or WASD (Space = Horn)</field></shadow></value>
+    <next>
+      <block type="wedo_forever">
+        <statement name="DO">
+          <block type="controls_if">
+            <mutation elseif="3" else="1"></mutation>
+            <value name="IF0">
+              <block type="wedo_key_pressed"><field name="KEY">UP</field></block>
+            </value>
+            <statement name="DO0">
+              <block type="wedo_motor_on">
+                <field name="PORT">ALL</field>
+                <value name="POWER"><shadow type="math_number"><field name="NUM">100</field></shadow></value>
+              </block>
+            </statement>
+            <value name="IF1">
+              <block type="wedo_key_pressed"><field name="KEY">DOWN</field></block>
+            </value>
+            <statement name="DO1">
+              <block type="wedo_motor_on">
+                <field name="PORT">ALL</field>
+                <value name="POWER"><shadow type="math_number"><field name="NUM">-100</field></shadow></value>
+              </block>
+            </statement>
+            <value name="IF2">
+              <block type="wedo_key_pressed"><field name="KEY">LEFT</field></block>
+            </value>
+            <statement name="DO2">
+              <block type="wedo_motor_on">
+                <field name="PORT">A</field>
+                <value name="POWER"><shadow type="math_number"><field name="NUM">-100</field></shadow></value>
+                <next>
+                  <block type="wedo_motor_on">
+                    <field name="PORT">B</field>
+                    <value name="POWER"><shadow type="math_number"><field name="NUM">100</field></shadow></value>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <value name="IF3">
+              <block type="wedo_key_pressed"><field name="KEY">RIGHT</field></block>
+            </value>
+            <statement name="DO3">
+              <block type="wedo_motor_on">
+                <field name="PORT">A</field>
+                <value name="POWER"><shadow type="math_number"><field name="NUM">100</field></shadow></value>
+                <next>
+                  <block type="wedo_motor_on">
+                    <field name="PORT">B</field>
+                    <value name="POWER"><shadow type="math_number"><field name="NUM">-100</field></shadow></value>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="wedo_motor_stop"><field name="PORT">ALL</field></block>
+            </statement>
+          </block>
+        </statement>
+      </block>
+    </next>
+  </block>
+  <block type="wedo_when_key" x="470" y="25">
+    <field name="KEY">SPACE</field>
+    <field name="EVENT">DOWN</field>
+    <statement name="DO">
+      <block type="wedo_beep">
+        <value name="FREQ"><shadow type="math_number"><field name="NUM">587</field></shadow></value>
+        <value name="SECS"><shadow type="math_number"><field name="NUM">0.15</field></shadow></value>
+      </block>
+    </statement>
+  </block>
+</xml>`;
+Blockly.Xml.domToWorkspace(Blockly.utils.xml.textToDom(starterXml), workspace);
+
+function createRuntimeApi(runId, highlight = true) {
+  return {
+    checkBlock: async (blockId) => {
+      if (runId !== currentRunId) throw new Error('__STOPPED__');
+      if (highlight) workspace.highlightBlock(blockId);
+      await new Promise(r => setTimeout(r, 8));
+    },
+    step: async () => {
+      if (runId !== currentRunId) throw new Error('__STOPPED__');
+      await new Promise(r => setTimeout(r, 25));
+    },
+    wait: async (secs) => {
+      const end = Date.now() + Math.max(0, secs) * 1000;
+      while (Date.now() < end) {
+        if (runId !== currentRunId) throw new Error('__STOPPED__');
+        await new Promise(r => setTimeout(r, 20));
+      }
+    },
+    motorOn: async (port, pwr) => {
+      if (runId !== currentRunId) throw new Error('__STOPPED__');
+      await setMotor(port, Number(pwr));
+    },
+    motorDir: (port, dir) => setMotorDirection(port, dir),
+    getDistance: () => sensorState.distance,
+    getTilt: () => sensorState.tilt,
+    isKeyDown: (keyOpt) => isVirtualKeyPressed(keyOpt),
+    beep: async (freq, secs) => {
+      if (runId !== currentRunId) throw new Error('__STOPPED__');
+      await playTone(Number(freq), Number(secs));
+    },
+    log: (msg) => logMsg(String(msg))
+  };
+}
+
+// Execute `when key pressed / released` hat blocks immediately on key events
+async function triggerKeyHatBlocks(eventType, code) {
+  const topBlocks = workspace.getTopBlocks(false);
+  const matchingHats = topBlocks.filter(b =>
+    b.type === 'wedo_when_key' &&
+    b.getFieldValue('EVENT') === eventType &&
+    doesEventMatchKeyOption(code, b.getFieldValue('KEY'))
+  );
+  if (!matchingHats.length) return;
+
+  const runId = currentRunId;
+  jsGen.init(workspace);
+  const api = createRuntimeApi(runId, false);
+
+  for (const hat of matchingHats) {
+    const bodyCode = jsGen.statementToCode(hat, 'DO');
+    if (!bodyCode.trim()) continue;
+    (async () => {
+      try {
+        const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+        const fn = new AsyncFunction('api', bodyCode);
+        await fn(api);
+      } catch (err) {
+        if (err.message !== '__STOPPED__') logMsg('⚠ Key Event Error: ' + err.message);
+      }
+    })();
+  }
+}
+
+async function runCode() {
+  await stopAll();
+  const runId = ++currentRunId;
+  isProgramRunning = true;
+
+  jsGen.STATEMENT_PREFIX = 'await api.checkBlock(%1);\n';
+  const code = jsGen.workspaceToCode(workspace);
+  jsGen.STATEMENT_PREFIX = null;
+
+  const api = createRuntimeApi(runId, true);
+
+  logMsg('▶ Program started. Use keyboard or Drive Pad!');
+  try {
+    const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+    const fn = new AsyncFunction('api', code);
+    await fn(api);
+    if (runId === currentRunId) {
+      logMsg('✔ Main stack finished (Key event blocks remain active).');
+      workspace.highlightBlock(null);
+    }
+  } catch (err) {
+    if (err.message !== '__STOPPED__') {
+      logMsg('⚠ Runtime Error: ' + err.message);
+    }
+  }
+}
+
+async function stopAll() {
+  isProgramRunning = false;
+  currentRunId++;
+  activeKeys.clear();
+  refreshKeyPadUI();
+  workspace.highlightBlock(null);
+  motorState = { A: 0, B: 0, dirA: 1, dirB: 1 };
+  await sendMotorPacket(true);
+}
+
+function saveWorkspace() {
+  const state = Blockly.serialization.workspaces.save(workspace);
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'wedo_fablab_project.json';
+  a.click();
+}
+
+function loadWorkspace(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const state = JSON.parse(e.target.result);
+      Blockly.serialization.workspaces.load(state, workspace);
+      logMsg('Loaded project: ' + file.name);
+    } catch (err) {
+      alert('Invalid project file.');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+</script>
+</body>
+</html>
