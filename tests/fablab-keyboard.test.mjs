@@ -48,16 +48,20 @@ test('FabLab Inventions displays its new name and keeps its saved block opcodes'
     ]);
 });
 
-test('FabLab Study handles tilt, round start, jump, swim, tongue, and single-button inputs', () => {
+test('FabLab Study labels the hardware inputs and preserves the saved controller opcodes', () => {
     const {extension, press, events} = setup(FabLabStudy);
-    const {menus} = extension.getInfo();
+    const {blocks, menus} = extension.getInfo();
+    const blockText = opcode => blocks.find(block => block.opcode === opcode).text;
+    assert.equal(blockText('whenJump'), 'when Study gesture sensor detects [KEY]');
+    assert.equal(blockText('whenSwim'), 'when Study joystick moves [KEY]');
+    assert.equal(blockText('whenTongue'), 'when Study controller button [KEY] is pressed');
     const directions = opcode => menus[opcode].items.map(({value, text}) => [value, text.split(' (')[0]]);
     assert.deepEqual(directions('whenTiltSensor'), [['A', 'Left'], ['D', 'Right']]);
     assert.deepEqual(directions('whenJump'), [['W', 'Up'], ['A', 'Left'], ['S', 'Down'], ['D', 'Right']]);
     assert.deepEqual(directions('whenSwim'), [
         ['UP ARROW', 'Up'], ['LEFT ARROW', 'Left'], ['DOWN ARROW', 'Down'], ['RIGHT ARROW', 'Right']
     ]);
-    assert.deepEqual(directions('whenTongue'), [['I', 'Up'], ['J', 'Left'], ['K', 'Down'], ['L', 'Right']]);
+    assert.deepEqual(menus.whenTongue.items, [...'IJKL'].map(value => ({text: value, value})));
 
     press('a', 'Space', 'w', 'right arrow', 'j', 'Z', 'Enter');
     const controllerEvents = events.filter(([opcode]) => !opcode.startsWith('fablabstudy_whenNunchuck'));

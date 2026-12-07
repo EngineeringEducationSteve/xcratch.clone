@@ -87,15 +87,14 @@ const devices = {
                 ['A', 'Left'], ['D', 'Right']
             ])),
             fixedKeyHat('whenStartRound', 'when Study round start is pressed (Space)', 'SPACE'),
-            keyboardHat('whenJump', 'when Study controller jumps [KEY]', labeledKeys([
+            // Keep the original opcodes for projects saved with the previous labels.
+            keyboardHat('whenJump', 'when Study gesture sensor detects [KEY]', labeledKeys([
                 ['W', 'Up'], ['A', 'Left'], ['S', 'Down'], ['D', 'Right']
             ])),
-            keyboardHat('whenSwim', 'when Study controller swims [KEY]', labeledKeys([
+            keyboardHat('whenSwim', 'when Study joystick moves [KEY]', labeledKeys([
                 ['UP ARROW', 'Up'], ['LEFT ARROW', 'Left'], ['DOWN ARROW', 'Down'], ['RIGHT ARROW', 'Right']
             ])),
-            keyboardHat('whenTongue', 'when Study controller shoots tongue [KEY]', labeledKeys([
-                ['I', 'Up'], ['J', 'Left'], ['K', 'Down'], ['L', 'Right']
-            ])),
+            keyboardHat('whenTongue', 'when Study controller button [KEY] is pressed', keyItems('IJKL')),
             fixedKeyHat('whenSingleButton', 'when Study single button is pressed (key Z)', 'Z'),
             keyboardHat('whenNunchuckGesture', 'when Nunchuck gesture is [KEY]', labeledKeys([
                 ['LEFT ARROW', 'Up'], ['RIGHT ARROW', 'Down'], ['DOWN ARROW', 'Left'], ['UP ARROW', 'Right']
