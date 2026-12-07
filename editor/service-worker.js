@@ -79,7 +79,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "lego-extensions.js",
-    "revision": "4ac80b0b605a7b28d7be39dcc1425ee0"
+    "revision": "1def124a391bd4070dcd201764873bc0"
   }, {
     "url": "../extensions/lego-web-bluetooth.js",
     "revision": "68af928693e262784cff24bcf824cbc8"
@@ -137,6 +137,18 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
   }, {
     "url": "../extensions/artwork/fablabstudy.png",
     "revision": "9116d9568ca89388d737354dc55e53bb"
+  }, {
+    "url": "../extensions/spiderbot.js",
+    "revision": "a0893353c89c3744047ed8bb2466292c"
+  }, {
+    "url": "../extensions/artwork/spiderbot.png",
+    "revision": "861ea981d40dd737b4263049b321bce3"
+  }, {
+    "url": "../extensions/neopixelgrids.js",
+    "revision": "dddfba992d88cddeda37507a8f3a6b8b"
+  }, {
+    "url": "../extensions/artwork/neopixelgrids.png",
+    "revision": "ba2e554197c077e6f28f49052ddff7f9"
   }, {
     "url": "../extensions/artwork/codebuilderfablab.png",
     "revision": "978e826975fca32fc554a1050096ae52"
