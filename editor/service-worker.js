@@ -79,7 +79,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "lego-extensions.js",
-    "revision": "044e6543b96b94e0e50a682f1ba86b38"
+    "revision": "4ac80b0b605a7b28d7be39dcc1425ee0"
   }, {
     "url": "../extensions/lego-web-bluetooth.js",
     "revision": "68af928693e262784cff24bcf824cbc8"
@@ -115,7 +115,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "f0243725486316eee485f0b14065dec0"
   }, {
     "url": "../extensions/fablab-keyboard.js",
-    "revision": "e6b1a245a118b2266e944c8ef851dfe6"
+    "revision": "bd4840b52de8e3d48b73bcfb4e547d14"
   }, {
     "url": "../extensions/fabbeats.js",
     "revision": "a73bb358f0126e7bafc16a82c291eaba"
@@ -131,6 +131,12 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
   }, {
     "url": "../extensions/fabasketch.js",
     "revision": "fedb0aa954fe778c16f8fdb2f7bb9b1f"
+  }, {
+    "url": "../extensions/fablabstudy.js",
+    "revision": "69d0d25e747414cb249ac7dc5c6151b5"
+  }, {
+    "url": "../extensions/artwork/fablabstudy.png",
+    "revision": "9116d9568ca89388d737354dc55e53bb"
   }, {
     "url": "../extensions/artwork/codebuilderfablab.png",
     "revision": "978e826975fca32fc554a1050096ae52"

@@ -3,7 +3,8 @@ import {EventEmitter} from 'node:events';
 import test from 'node:test';
 import {blockClass as FabBeats} from '../extensions/fabbeats.js';
 import {blockClass as FabKey} from '../extensions/fabkey.js';
-import {blockClass as CodeBuilder} from '../extensions/codebuilderfablab.js';
+import {entry as inventionsEntry, blockClass as FabLabInventions} from '../extensions/codebuilderfablab.js';
+import {blockClass as FabLabStudy} from '../extensions/fablabstudy.js';
 import {blockClass as GardenSensor} from '../extensions/fabgardensensor.js';
 import {blockClass as FabASketch} from '../extensions/fabasketch.js';
 
@@ -31,8 +32,11 @@ test('FabBeats accepts 0–9 and A–F, and FabKey accepts A–F', () => {
     assert.deepEqual(events, []);
 });
 
-test('CodeBuilder exposes the screenshot ranges and both direction hats', () => {
-    const {extension, press, events} = setup(CodeBuilder);
+test('FabLab Inventions displays its new name and keeps its saved block opcodes', () => {
+    const {extension, press, events} = setup(FabLabInventions);
+    assert.equal(inventionsEntry.name, 'FabLab Inventions');
+    assert.equal(extension.getInfo().name, 'FabLab Inventions');
+    assert.equal(extension.getInfo().blocks[0].text, 'when FabLab temperature is [KEY]');
     assert.deepEqual(extension.getInfo().menus.whenTemperature.items.map(({text}) => text), [
         '30–44 (key A)', '45–59 (key B)', '60–74 (key C)', '75–89 (key D)',
         '90–100 (key E)', '100–120 (key F)'
@@ -41,6 +45,51 @@ test('CodeBuilder exposes the screenshot ranges and both direction hats', () => 
     assert.deepEqual(events, [
         ['codebuilderfablab_whenTilt', 'W'], ['codebuilderfablab_whenGesture', 'W'],
         ['codebuilderfablab_whenTemperature', 'F']
+    ]);
+});
+
+test('FabLab Study handles tilt, round start, jump, swim, tongue, and single-button inputs', () => {
+    const {extension, press, events} = setup(FabLabStudy);
+    const {menus} = extension.getInfo();
+    const directions = opcode => menus[opcode].items.map(({value, text}) => [value, text.split(' (')[0]]);
+    assert.deepEqual(directions('whenTiltSensor'), [['A', 'Left'], ['D', 'Right']]);
+    assert.deepEqual(directions('whenJump'), [['W', 'Up'], ['A', 'Left'], ['S', 'Down'], ['D', 'Right']]);
+    assert.deepEqual(directions('whenSwim'), [
+        ['UP ARROW', 'Up'], ['LEFT ARROW', 'Left'], ['DOWN ARROW', 'Down'], ['RIGHT ARROW', 'Right']
+    ]);
+    assert.deepEqual(directions('whenTongue'), [['I', 'Up'], ['J', 'Left'], ['K', 'Down'], ['L', 'Right']]);
+
+    press('a', 'Space', 'w', 'right arrow', 'j', 'Z', 'Enter');
+    const controllerEvents = events.filter(([opcode]) => !opcode.startsWith('fablabstudy_whenNunchuck'));
+    assert.deepEqual(controllerEvents, [
+        ['fablabstudy_whenTiltSensor', 'A'], ['fablabstudy_whenJump', 'A'],
+        ['fablabstudy_whenStartRound', undefined], ['fablabstudy_whenJump', 'W'],
+        ['fablabstudy_whenSwim', 'RIGHT ARROW'], ['fablabstudy_whenTongue', 'J'],
+        ['fablabstudy_whenSingleButton', undefined]
+    ]);
+});
+
+test('FabLab Study uses the Nunchuck firmware arrow directions, axes, and thermal grid', () => {
+    const {extension, press, events} = setup(FabLabStudy);
+    const {menus} = extension.getInfo();
+    assert.deepEqual(menus.whenNunchuckGesture.items.map(({text}) => text), [
+        'Up (key ←)', 'Down (key →)', 'Left (key ↓)', 'Right (key ↑)'
+    ]);
+    assert.deepEqual(menus.whenNunchuckTilt.items.map(({text}) => text), [
+        '+X (key 0)', '−X (key 4)', '+Y (key 1)', '−Y (key 3)', '+Z (key 2)', '−Z (key 6)'
+    ]);
+    const thermal = [...'ABCDEFGHIJKLMNOP'];
+    assert.deepEqual(menus.whenNunchuckHotspot.items, thermal.map((value, index) => ({
+        value, text: `row ${Math.floor(index / 4) + 1}, column ${index % 4 + 1} (key ${value})`
+    })));
+
+    const arrows = ['left arrow', 'right arrow', 'down arrow', 'up arrow'];
+    const axes = [...'041326'];
+    press(...arrows, ...axes, ...thermal.join('').toLowerCase(), '5', 'q');
+    assert.deepEqual(events.filter(([opcode]) => opcode.startsWith('fablabstudy_whenNunchuck')), [
+        ...arrows.map(key => ['fablabstudy_whenNunchuckGesture', key.toUpperCase()]),
+        ...axes.map(key => ['fablabstudy_whenNunchuckTilt', key]),
+        ...thermal.map(key => ['fablabstudy_whenNunchuckHotspot', key])
     ]);
 });
 

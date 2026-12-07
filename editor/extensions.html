@@ -42,8 +42,8 @@
     <h3 id="fabkey">FabKey</h3>
     <p>Choose A–F to run a script when FabKey scans a tag that sends that letter.</p>
 
-    <h3 id="codebuilderfablab">CodeBuilder FabLab Inventions</h3>
-    <p>Use the CodeBuilder temperature block for ranges 30–44 (A), 45–59 (B), 60–74 (C), 75–89 (D), 90–100 (E), and 100–120 (F). Tilt and Gesture both use W for Forward, S for Back, A for Left, and D for Right, so the matching Tilt and Gesture blocks start together if both are in the project.</p>
+    <h3 id="fablabinventions">FabLab Inventions</h3>
+    <p>Use the FabLab temperature block for ranges 30–44 (A), 45–59 (B), 60–74 (C), 75–89 (D), 90–100 (E), and 100–120 (F). Tilt and Gesture both use W for Forward, S for Back, A for Left, and D for Right, so the matching Tilt and Gesture blocks start together if both are in the project.</p>
 
     <h3 id="fabgardensensor">FabLab Garden Sensor</h3>
     <p>Run a script when the sensor reports a selected temperature (°C), pressure (hPa), or relative humidity (%) range. To handle each full update, use <strong>when Garden Sensor reports</strong> and read the three <strong>last garden range</strong> reporters. The sensor sends a complete set of ranges about every two seconds. The reporters show the ranges sent by the firmware.</p>
@@ -51,6 +51,14 @@
     <h3 id="fabasketch">Fab-A-Sketch</h3>
     <p>Joystick directions follow the device’s screen: D moves right, A moves left, S moves up, and W moves down. Diagonal movements send two keys. Move the stick again to send another key after holding it steady.</p>
     <p>X selects blue, Y selects white, A selects black, B selects teal, and C selects green. Z toggles the pen. Both Left and Black use A, so both matching blocks start if you use them together.</p>
+
+    <h3 id="fablabstudy">FabLab Study</h3>
+    <ul>
+        <li><strong>Tilt sensor.</strong> Use A for left and D for right. For Snail Bike Race, turn 90° on each tilt and use the Space block to start or advance a round.</li>
+        <li><strong>Complex controller.</strong> W/A/S/D jump, the arrow keys swim, and I/J/K/L shoot the tongue. Use the block for each action and direction.</li>
+        <li><strong>Single-button controller.</strong> The Z block can trigger a dodge, throw, or restart. Use an <strong>if</strong> block to choose the action based on the state of your game.</li>
+        <li><strong>Nunchuck.</strong> Make a left gesture at startup to arm it. Once armed, up, down, left, and right gestures send ←, →, ↓, and ↑ respectively. The tilt block shows the six signed axes and their keys. With the optional thermal camera, the hotspot blocks use a 4 × 4 grid, with A at the top left and P at the bottom right.</li>
+    </ul>
 
     <h2 id="ev3">LEGO MINDSTORMS EV3</h2>
     <p>On the EV3 brick, turn on Bluetooth and Visibility. Leave the iPhone/iPad/iPod option off. Pair the brick in your computer’s Bluetooth settings and confirm the PIN shown on the brick.</p>

@@ -1,6 +1,10 @@
 const keyItems = keys => [...keys].map(value => ({text: value, value}));
 const directions = Object.entries({W: 'Forward', S: 'Back', A: 'Left', D: 'Right'});
-const labeledKeys = entries => entries.map(([value, label]) => ({text: `${label} (key ${value})`, value}));
+const keyLabels = {'LEFT ARROW': '←', 'RIGHT ARROW': '→', 'UP ARROW': '↑', 'DOWN ARROW': '↓'};
+const labeledKeys = entries => entries.map(([value, label]) => ({
+    text: `${label} (key ${keyLabels[value] ?? value})`,
+    value
+}));
 
 function ranges(keys, limits, unit) {
     return [...keys].map((value, index) => {
@@ -22,6 +26,7 @@ const gardenRanges = {
 const gardenMeasurements = Object.keys(gardenRanges);
 const gardenReportGap = 1000;
 const keyboardHat = (opcode, text, items) => ({opcode, text, items, hasKeyMenu: true});
+const fixedKeyHat = (opcode, text, key) => ({opcode, text, items: keyItems([key]), hasKeyMenu: false});
 const devices = {
     fabbeats: {
         name: 'FabBeats',
@@ -35,12 +40,14 @@ const devices = {
         color: '#925829',
         hats: [keyboardHat('whenTag', 'when FabKey tag [KEY] is scanned', keyItems('ABCDEF'))]
     },
+    // Saved projects store this extension ID as part of each block opcode.
     codebuilderfablab: {
-        name: 'CodeBuilder FabLab Inventions',
-        description: 'Use the CodeBuilder temperature, tilt, and gesture devices.',
+        name: 'FabLab Inventions',
+        description: 'Use FabLab temperature, tilt, and gesture devices.',
+        helpAnchor: 'fablabinventions',
         color: '#247881',
         hats: [
-            keyboardHat('whenTemperature', 'when CodeBuilder temperature is [KEY]', labeledKeys([
+            keyboardHat('whenTemperature', 'when FabLab temperature is [KEY]', labeledKeys([
                 ['A', '30–44'], ['B', '45–59'], ['C', '60–74'], ['D', '75–89'], ['E', '90–100'], ['F', '100–120']
             ])),
             keyboardHat('whenTilt', 'when FabLab Tilt [KEY]', labeledKeys(directions)),
@@ -68,12 +75,39 @@ const devices = {
             keyboardHat('whenColor', 'when Fab-A-Sketch selects [KEY]', labeledKeys([
                 ['X', 'Blue'], ['Y', 'White'], ['A', 'Black / Left'], ['B', 'Teal'], ['C', 'Green']
             ])),
-            {
-                opcode: 'whenPenToggle',
-                text: 'when Fab-A-Sketch toggles its pen (key Z)',
-                items: keyItems('Z'),
-                hasKeyMenu: false
-            }
+            fixedKeyHat('whenPenToggle', 'when Fab-A-Sketch toggles its pen (key Z)', 'Z')
+        ]
+    },
+    fablabstudy: {
+        name: 'FabLab Study',
+        description: 'Use the tilt sensor, complex controller, single button, or Nunchuck.',
+        color: '#416a96',
+        hats: [
+            keyboardHat('whenTiltSensor', 'when Study tilt sensor tilts [KEY]', labeledKeys([
+                ['A', 'Left'], ['D', 'Right']
+            ])),
+            fixedKeyHat('whenStartRound', 'when Study round start is pressed (Space)', 'SPACE'),
+            keyboardHat('whenJump', 'when Study controller jumps [KEY]', labeledKeys([
+                ['W', 'Up'], ['A', 'Left'], ['S', 'Down'], ['D', 'Right']
+            ])),
+            keyboardHat('whenSwim', 'when Study controller swims [KEY]', labeledKeys([
+                ['UP ARROW', 'Up'], ['LEFT ARROW', 'Left'], ['DOWN ARROW', 'Down'], ['RIGHT ARROW', 'Right']
+            ])),
+            keyboardHat('whenTongue', 'when Study controller shoots tongue [KEY]', labeledKeys([
+                ['I', 'Up'], ['J', 'Left'], ['K', 'Down'], ['L', 'Right']
+            ])),
+            fixedKeyHat('whenSingleButton', 'when Study single button is pressed (key Z)', 'Z'),
+            keyboardHat('whenNunchuckGesture', 'when Nunchuck gesture is [KEY]', labeledKeys([
+                ['LEFT ARROW', 'Up'], ['RIGHT ARROW', 'Down'], ['DOWN ARROW', 'Left'], ['UP ARROW', 'Right']
+            ])),
+            keyboardHat('whenNunchuckTilt', 'when Nunchuck tilt is [KEY]', labeledKeys([
+                ['0', '+X'], ['4', '−X'], ['1', '+Y'], ['3', '−Y'], ['2', '+Z'], ['6', '−Z']
+            ])),
+            keyboardHat('whenNunchuckHotspot', 'when Nunchuck thermal hotspot is in [KEY]', labeledKeys(
+                [...'ABCDEFGHIJKLMNOP'].map((key, index) => [
+                    key, `row ${Math.floor(index / 4) + 1}, column ${index % 4 + 1}`
+                ])
+            ))
         ]
     }
 };
@@ -207,7 +241,7 @@ export function createFabLabKeyboardExtension(id) {
             description: device.description,
             featured: true,
             internetConnectionRequired: false,
-            helpLink: new URL(`../editor/extensions.html#${id}`, import.meta.url).href
+            helpLink: new URL(`../editor/extensions.html#${device.helpAnchor ?? id}`, import.meta.url).href
         },
         blockClass: class extends FabLabKeyboardBlocks {
             static extensionURL = new URL(`./${id}.js`, import.meta.url).href;
