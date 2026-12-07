@@ -14,7 +14,6 @@ const connectionCardColors = new Map([
 const responseTimeout = 5000;
 const colors = ['black', 'magenta', 'purple', 'blue', 'azure', 'teal', 'green', 'yellow', 'orange', 'red', 'white'];
 const notificationLengths = new Map([[0, 2], [1, 20], [3, 3], [4, 1], [10, 12], [12, 13], [15, 6], [16, 1]]);
-const artwork = new URL('../editor/static/assets/extensionLoader.355ba2dbdbde4c71b30f.png', import.meta.url).href;
 
 const number = defaultValue => ({type: 'number', defaultValue});
 const menu = (name, defaultValue) => ({type: 'string', menu: name, defaultValue});
@@ -64,7 +63,7 @@ class LegoCsAiBlocks {
             id: this.device.id,
             name: `LEGO ${this.device.name}`,
             extensionURL: this.constructor.extensionURL,
-            blockIconURI: artwork,
+            blockIconURI: this.constructor.artwork,
             showStatusButton: true,
             blocks: this.device.blocks,
             menus: {
@@ -216,6 +215,7 @@ class LegoCsAiBlocks {
 
 export function createCsAiExtension(id) {
     const device = devices.find(candidate => candidate.id === id);
+    const artwork = new URL(`./artwork/${id}.png`, import.meta.url).href;
     return {
         entry: {
             name: `LEGO CS & AI: ${device.name}`,
@@ -236,6 +236,7 @@ export function createCsAiExtension(id) {
             helpLink: new URL('../editor/extensions.html#cs-ai', import.meta.url).href
         },
         blockClass: class extends LegoCsAiBlocks {
+            static artwork = artwork;
             static extensionURL = new URL(`./${id}.js`, import.meta.url).href;
             constructor(runtime) { super(runtime, device); }
         }

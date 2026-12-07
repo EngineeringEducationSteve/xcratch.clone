@@ -1755,10 +1755,10 @@ const AutoScanningStep = props => {
   }, props.phase === PHASES.prescan && (props.prescanMessage || /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_0__.FormattedMessage, {
     defaultMessage: "Have your device nearby, then begin searching.",
     id: "gui.connection.auto-scanning.prescan"
-  })), props.phase === PHASES.pressbutton && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_0__.FormattedMessage, {
+  })), props.phase === PHASES.pressbutton && (props.prescanMessage || /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_0__.FormattedMessage, {
     defaultMessage: "Press the button on your device.",
     id: "gui.connection.auto-scanning.pressbutton"
-  })), props.phase === PHASES.prescan && props.connectionCardColors?.length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement("label", {
+  }))), props.phase === PHASES.prescan && props.connectionCardColors?.length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement("label", {
     className: (_connection_modal_css__WEBPACK_IMPORTED_MODULE_13___default().bottomAreaItem)
   }, "Connection card color ", /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement("select", {
     value: props.cardColor,
@@ -12817,7 +12817,7 @@ class ConnectionModal extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
   }
   handleError(error) {
     if (error?.extensionId && error.extensionId !== this.props.extensionId) return;
-    if (this.state.extension?.webBluetoothOnly || this.usesEv3WebSerial()) {
+    if (this.state.extension?.browserConnection || this.state.extension?.webBluetoothOnly || this.usesEv3WebSerial()) {
       this.setState({
         phase: _components_connection_modal_connection_modal_jsx__WEBPACK_IMPORTED_MODULE_2__.PHASES.error,
         errorMessage: error?.message
@@ -12895,7 +12895,7 @@ class ConnectionModal extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
       connectionIconURL: this.state.extension && this.state.extension.connectionIconURL,
       connectionSmallIconURL: this.state.extension && this.state.extension.connectionSmallIconURL,
       connectionTipIconURL: ev3Serial ? this.state.extension?.connectionIconURL : this.state.extension?.connectionTipIconURL,
-      prescanMessage: ev3Serial ? 'Pair your EV3 in your computer’s Bluetooth settings first. Then choose the EV3 serial port.' : undefined,
+      prescanMessage: ev3Serial ? 'Pair your EV3 in your computer’s Bluetooth settings first. Then choose the EV3 serial port.' : this.state.extension?.prescanMessage,
       connectionCardColors: this.state.extension?.connectionCardColors,
       extensionId: this.props.extensionId,
       errorMessage: this.state.errorMessage,

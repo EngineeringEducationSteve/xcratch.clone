@@ -2,8 +2,9 @@ import {Ev3WebSerial} from '../extensions/ev3-web-serial.js';
 import {LegoWebBluetooth} from '../extensions/lego-web-bluetooth.js';
 
 const ids = [
-    'legoble', 'legomario', 'legoluigi', 'legopeach', 'spikeessential',
-    'legocsaisingle', 'legocsaidouble', 'legocsaicolor', 'legocsaicontroller'
+    'legoble', 'legomario', 'legoluigi', 'legopeach', 'spikeessential', 'wedo1',
+    'legocsaisingle', 'legocsaidouble', 'legocsaicolor', 'legocsaicontroller',
+    'fabbeats', 'fabkey', 'codebuilderfablab', 'fabgardensensor', 'fabasketch'
 ];
 const site = new URL('../', import.meta.url);
 const modules = new Map(ids.map(id => [id, new URL(`extensions/${id}.js`, site).href]));
@@ -58,17 +59,17 @@ export async function installLegoExtensions(manager, preload) {
         }
     }
     if (failures.length) {
-        console.error('Could not load all LEGO extensions:', failures);
-        showLegoExtensionError();
+        console.error('Could not load all FabScratch extensions:', failures);
+        showExtensionError();
     }
 }
 
-function showLegoExtensionError() {
+function showExtensionError() {
     const notice = document.createElement('div');
     notice.setAttribute('role', 'status');
     notice.style.cssText = 'position:fixed;bottom:12px;left:12px;z-index:1000;padding:12px;' +
         'border:1px solid #804000;border-radius:6px;background:#fff4dd;color:#3d2600;font:14px sans-serif';
-    notice.textContent = 'Some LEGO extensions could not load. Reload the editor to try again. ';
+    notice.textContent = 'Some FabScratch extensions could not load. Reload the editor to try again. ';
     const dismiss = document.createElement('button');
     dismiss.type = 'button';
     dismiss.textContent = 'Dismiss';

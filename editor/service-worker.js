@@ -79,7 +79,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "lego-extensions.js",
-    "revision": "a990abac4a9b9eb91d404107159bb70c"
+    "revision": "044e6543b96b94e0e50a682f1ba86b38"
   }, {
     "url": "../extensions/lego-web-bluetooth.js",
     "revision": "68af928693e262784cff24bcf824cbc8"
@@ -100,7 +100,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "df4b39ff83db7ed8862138f0f20d7d88"
   }, {
     "url": "../extensions/lego-cs-ai.js",
-    "revision": "ff6b779e3a2cdf0437e66e1c02e124bd"
+    "revision": "b47c23aba0ebdfc4d0c28909c9447cfc"
   }, {
     "url": "../extensions/legocsaicolor.js",
     "revision": "95b0ec797344a0afe1a49a7246f97c0d"
@@ -113,6 +113,57 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
   }, {
     "url": "../extensions/legocsaisingle.js",
     "revision": "f0243725486316eee485f0b14065dec0"
+  }, {
+    "url": "../extensions/fablab-keyboard.js",
+    "revision": "e6b1a245a118b2266e944c8ef851dfe6"
+  }, {
+    "url": "../extensions/fabbeats.js",
+    "revision": "a73bb358f0126e7bafc16a82c291eaba"
+  }, {
+    "url": "../extensions/fabkey.js",
+    "revision": "ba956dcb463d1b5b14389a4f6ba8ed3b"
+  }, {
+    "url": "../extensions/codebuilderfablab.js",
+    "revision": "c9fb995ad284589f736adf6aebb70357"
+  }, {
+    "url": "../extensions/fabgardensensor.js",
+    "revision": "485a50bc71d5fd17bf2c473f93f3acac"
+  }, {
+    "url": "../extensions/fabasketch.js",
+    "revision": "fedb0aa954fe778c16f8fdb2f7bb9b1f"
+  }, {
+    "url": "../extensions/artwork/codebuilderfablab.png",
+    "revision": "978e826975fca32fc554a1050096ae52"
+  }, {
+    "url": "../extensions/artwork/fabasketch.png",
+    "revision": "68f576230abb2c631ab6f02c7dc08663"
+  }, {
+    "url": "../extensions/artwork/fabbeats.png",
+    "revision": "520ccc1d220cabf2526b1778ae601fb4"
+  }, {
+    "url": "../extensions/artwork/fabgardensensor.png",
+    "revision": "4f26f0208312501a4b7ec06bacfb48c4"
+  }, {
+    "url": "../extensions/artwork/fabkey.png",
+    "revision": "331e20ffd93902deab043903ccd08505"
+  }, {
+    "url": "../extensions/artwork/legocsaicolor.png",
+    "revision": "28b89e574595133d25bf4ebc63cf7127"
+  }, {
+    "url": "../extensions/artwork/legocsaicontroller.png",
+    "revision": "df33309b2a5c3287b098955d542e86b4"
+  }, {
+    "url": "../extensions/artwork/legocsaidouble.png",
+    "revision": "52cae73589e58402dbf3c2434ba115a8"
+  }, {
+    "url": "../extensions/artwork/legocsaisingle.png",
+    "revision": "62e8bb10f140db7bc9735a7a85412e59"
+  }, {
+    "url": "../extensions/wedo1.js",
+    "revision": "1ecfffcb5acf15102e1ebdab28b86b27"
+  }, {
+    "url": "../extensions/artwork/wedo1.png",
+    "revision": "8248e0ada881e29a4107564dca94d1da"
   }, {
     "url": "../extensions/ev3-web-serial.js",
     "revision": "549f65860a1f440fc755c8f993af6012"
@@ -127,7 +178,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "b28772d6bef7603f092fb14d88828dc8"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js",
-    "revision": "fe2f73a248a3237a8ccfb7a8c35b7aeb"
+    "revision": "e9dd1fb800d94326124b10c4c5b9da56"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js.map",
     "revision": "707118acb2c63ea3b0018b00e8aa9566"

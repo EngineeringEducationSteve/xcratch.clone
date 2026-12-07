@@ -11,21 +11,47 @@
 </head>
 <body>
     <img id="titleImage" src="Circuitry-Lego-Title.png" alt="Circuitry LEGO">
-    <p>The LEGO blocks are ready to use when you open the <a href="./">editor</a>.</p>
+    <p>The LEGO and FabLab blocks are ready to use when you open the <a href="./">editor</a>.</p>
     <ul>
         <li><a id="mario" href="../extensions/legomario.js">LEGO Mario</a></li>
         <li><a id="luigi" href="../extensions/legoluigi.js">LEGO Luigi</a></li>
         <li><a id="peach" href="../extensions/legopeach.js">LEGO Peach</a></li>
         <li><a id="blue" href="../extensions/legoble.js">LEGO BLE Device</a></li>
         <li><a id="lego" href="../extensions/spikeessential.js">LEGO SPIKE Essential</a></li>
+        <li><a href="#wedo1">LEGO Education WeDo 1.0 (USB)</a></li>
         <li>LEGO Education WeDo 2.0</li>
         <li><a href="#ev3">LEGO MINDSTORMS EV3</a></li>
         <li><a href="#cs-ai">LEGO Education Computer Science &amp; AI</a></li>
+        <li><a href="#fablab-keyboard">FabLab keyboard devices</a></li>
     </ul>
     <p>To connect without Scratch Link, open this site over HTTPS in Chrome or Edge. Turn on the figure or hub and put it in Bluetooth pairing mode. In the editor, click <strong>Add Extension</strong> and click your kit’s picture to open its connection dialog. Click <strong>Start Searching</strong> and select your device in the browser’s Bluetooth picker. If macOS asks, allow your browser to use Bluetooth.</p>
+    <h2 id="wedo1">LEGO Education WeDo 1.0</h2>
+    <p>Plug the original WeDo hub into USB and open FabScratch over HTTPS in desktop Chrome or Edge. Choose <strong>Add Extension → LEGO Education WeDo 1.0</strong>, click <strong>Start Searching</strong>, and select the hub in the browser’s USB device picker.</p>
+    <p>Control motors on port A, port B, or both. Read distance on a 0–100 scale and tilt as a direction or a number. Sensor blocks can look on a specific port or automatically use the first port with the matching sensor. The red stop button stops both motors.</p>
+
     <h2 id="cs-ai">LEGO Education Computer Science &amp; AI</h2>
     <p>Connect each device using its own card in <strong>Add Extension</strong>: Single Motor, Double Motor, Color Sensor, or Controller. Before you click <strong>Start Searching</strong>, choose the color of the card assigned to the device. Leave it on <strong>Any color</strong> if the device has no assigned card or you don’t know its color. You can use these devices together in one project.</p>
     <p>If the devices need a firmware update, connect them first in <a href="https://code.legoeducation.com/">LEGO Education Coding Canvas</a>. Close Coding Canvas before connecting the devices in FabScratch.</p>
+    <h2 id="fablab-keyboard">FabLab keyboard devices</h2>
+    <p>Plug in your device, open the editor, and click the stage to give FabScratch keyboard focus. Use the device’s blocks from the palette. Start a script with a block such as <strong>when FabBeats pad 0 is pressed</strong>.</p>
+    <p>FabScratch receives these inputs as ordinary key presses. A computer keyboard or another device that sends the same key can trigger the same block. Use one keyboard device at a time when the keys overlap.</p>
+
+    <h3 id="fabbeats">FabBeats</h3>
+    <p>Choose a pad from 0–9 and A–F to trigger a script from the 16-key RGB keypad.</p>
+
+    <h3 id="fabkey">FabKey</h3>
+    <p>Choose A–F to run a script when FabKey scans a tag that sends that letter.</p>
+
+    <h3 id="codebuilderfablab">CodeBuilder FabLab Inventions</h3>
+    <p>Use the CodeBuilder temperature block for ranges 30–44 (A), 45–59 (B), 60–74 (C), 75–89 (D), 90–100 (E), and 100–120 (F). Tilt and Gesture both use W for Forward, S for Back, A for Left, and D for Right, so the matching Tilt and Gesture blocks start together if both are in the project.</p>
+
+    <h3 id="fabgardensensor">FabLab Garden Sensor</h3>
+    <p>Run a script when the sensor reports a selected temperature (°C), pressure (hPa), or relative humidity (%) range. To handle each full update, use <strong>when Garden Sensor reports</strong> and read the three <strong>last garden range</strong> reporters. The sensor sends a complete set of ranges about every two seconds. The reporters show the ranges sent by the firmware.</p>
+
+    <h3 id="fabasketch">Fab-A-Sketch</h3>
+    <p>Joystick directions follow the device’s screen: D moves right, A moves left, S moves up, and W moves down. Diagonal movements send two keys. Move the stick again to send another key after holding it steady.</p>
+    <p>X selects blue, Y selects white, A selects black, B selects teal, and C selects green. Z toggles the pen. Both Left and Black use A, so both matching blocks start if you use them together.</p>
+
     <h2 id="ev3">LEGO MINDSTORMS EV3</h2>
     <p>On the EV3 brick, turn on Bluetooth and Visibility. Leave the iPhone/iPad/iPod option off. Pair the brick in your computer’s Bluetooth settings and confirm the PIN shown on the brick.</p>
     <p>Open FabScratch over HTTPS in desktop Chrome or Edge. Choose <strong>Add Extension → LEGO MINDSTORMS EV3</strong>, click <strong>Start Searching</strong>, and select your brick’s serial port.</p>
