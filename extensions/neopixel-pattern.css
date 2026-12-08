@@ -1,0 +1,105 @@
+.neopixel-pattern {
+    box-sizing: border-box;
+    width: min(20rem, 75vw);
+    max-height: 68vh;
+    overflow: auto;
+    padding: 12px;
+    display: grid;
+    gap: 12px;
+    background: #f9f7ff;
+    color: #2b2343;
+    font: 13px/1.3 system-ui, sans-serif;
+    user-select: none;
+}
+
+.neopixel-pattern-bar,
+.neopixel-pattern-colors {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.neopixel-pattern-colors {
+    gap: 5px;
+}
+
+.neopixel-pattern-bar {
+    justify-content: flex-end;
+}
+
+.neopixel-pattern-bar > strong,
+.neopixel-pattern-clear {
+    margin-inline-end: auto;
+}
+
+.neopixel-pattern-size {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.neopixel-pattern button,
+.neopixel-pattern select {
+    border: 1px solid #b0a3d4;
+    border-radius: 5px;
+    color: inherit;
+    background: #fff;
+    font: inherit;
+    padding: 4px 7px;
+}
+
+.neopixel-pattern button {
+    cursor: pointer;
+}
+
+.neopixel-pattern button:focus-visible,
+.neopixel-pattern select:focus-visible,
+.neopixel-pattern-custom:focus-visible {
+    outline: 2px solid #6947ba;
+    outline-offset: 2px;
+}
+
+.neopixel-pattern button.neopixel-pattern-swatch,
+.neopixel-pattern-custom {
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+}
+
+.neopixel-pattern-swatch[aria-pressed="true"] {
+    outline: 2px solid #6947ba;
+    outline-offset: 1px;
+}
+
+.neopixel-pattern-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: 3px;
+    box-sizing: border-box;
+    width: min(100%, calc(var(--columns) * 24px + 12px));
+    justify-self: center;
+    padding: 6px;
+    border-radius: 7px;
+    background: #312945;
+}
+
+.neopixel-pattern button.neopixel-pattern-pixel {
+    min-width: 0;
+    aspect-ratio: 1;
+    padding: 0;
+    border-radius: 3px;
+    border-color: #887da4;
+}
+
+.neopixel-pattern button.neopixel-pattern-pixel:focus-visible {
+    outline-color: #fff;
+}
+
+.neopixel-pattern button.neopixel-pattern-done {
+    background: #6245a5;
+    color: #fff;
+    border-color: #6245a5;
+    font-weight: 600;
+}

@@ -145,7 +145,16 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "861ea981d40dd737b4263049b321bce3"
   }, {
     "url": "../extensions/neopixelgrids.js",
-    "revision": "dddfba992d88cddeda37507a8f3a6b8b"
+    "revision": "e99e964008bf0d1c1aff60088be32b4e"
+  }, {
+    "url": "../extensions/neopixel-pattern.js",
+    "revision": "662487847c4c88fd57b74336a3794f64"
+  }, {
+    "url": "../extensions/neopixel-pattern-field.js",
+    "revision": "c8f0e204f8363f8f3ee70a9914a56fa8"
+  }, {
+    "url": "../extensions/neopixel-pattern.css",
+    "revision": "9303db5de87fe51d07d77af0b8b87bd1"
   }, {
     "url": "../extensions/artwork/neopixelgrids.png",
     "revision": "ba2e554197c077e6f28f49052ddff7f9"
@@ -196,7 +205,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "b28772d6bef7603f092fb14d88828dc8"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js",
-    "revision": "e9dd1fb800d94326124b10c4c5b9da56"
+    "revision": "8b1a1b066788b7ff7e5213b025b76d42"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js.map",
     "revision": "707118acb2c63ea3b0018b00e8aa9566"

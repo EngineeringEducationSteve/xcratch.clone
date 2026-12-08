@@ -68,7 +68,11 @@
 
     <h2 id="neopixelgrids">NeoPixel Grids</h2>
     <p>Plug in your grid and open FabScratch over HTTPS in desktop Chrome or Edge. Choose <strong>Add Extension → NeoPixel Grids → Start Searching</strong> and select the grid’s USB serial port. Connect one grid at a time.</p>
-    <p>Use <strong>set NeoPixel grid size</strong> to select 5 × 5, 8 × 4, 8 × 8, or 13 × 9. Connecting a grid or changing the selected size starts a black drawing buffer. Use a fill, a gradient, or individual pixel blocks to draw. Column 1, row 1 is the top-left pixel. <strong>Show NeoPixel grid</strong> sends the whole drawing to the LEDs.</p>
+    <p>Use <strong>set NeoPixel grid size</strong> to select 5 × 5, 8 × 1, 8 × 4, 8 × 8, or 13 × 9. Connecting a grid or changing the selected size starts a black drawing buffer. Use a fill, a gradient, or individual pixel blocks to draw. Column 1, row 1 is the top-left pixel. <strong>Show NeoPixel grid</strong> sends the whole drawing to the LEDs.</p>
+
+    <p>On the 8 × 1 strip, column 1 is at the DIN end and all pixels are in row 1. Use a left-to-right gradient to blend colors along the strip. A top-to-bottom gradient uses the starting color across its single row.</p>
+
+    <p>For pixel art, add a <strong>show NeoPixel pattern</strong> block and click its grid preview. Pick the size of your connected grid, choose a color, and click the pixels you want to paint. Click <strong>Done</strong> to save the drawing in that block. Run the block to display it on the LEDs.</p>
 
     <h2 id="ev3">LEGO MINDSTORMS EV3</h2>
     <p>On the EV3 brick, turn on Bluetooth and Visibility. Leave the iPhone/iPad/iPod option off. Pair the brick in your computer’s Bluetooth settings and confirm the PIN shown on the brick.</p>

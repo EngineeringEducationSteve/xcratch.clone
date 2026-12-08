@@ -1,10 +1,9 @@
+import {decodePattern, defaultPattern, defaultSize, sizes} from './neopixel-pattern.js';
+import {createPatternField} from './neopixel-pattern-field.js';
+
 // FabLab Tools Spotlight sends one line of zero-padded RGB channels per frame.
 const extensionId = 'neopixelgrids';
 const name = 'NeoPixel Grids';
-const sizes = new Map([
-    ['5x5', [5, 5]], ['8x4', [8, 4]], ['8x8', [8, 8]], ['13x9', [13, 9]]
-]);
-const defaultSize = '5x5';
 const encoder = new TextEncoder();
 const artwork = new URL('./artwork/neopixelgrids.png', import.meta.url).href;
 
@@ -55,7 +54,12 @@ export class blockClass {
             blockIconURI: artwork,
             showStatusButton: true,
             color1: '#6253a8',
+            customFieldTypes: {
+                pattern: {output: 'String', outputShape: 2, implementation: createPatternField}
+            },
             blocks: [
+                {opcode: 'showPattern', blockType: 'command', text: 'show NeoPixel pattern [PATTERN]',
+                    arguments: {PATTERN: {type: 'pattern', defaultValue: defaultPattern}}},
                 {opcode: 'setSize', blockType: 'command', text: 'set NeoPixel grid size to [SIZE]',
                     arguments: {SIZE: {type: 'string', menu: 'sizes', defaultValue: defaultSize}}},
                 {opcode: 'fill', blockType: 'command', text: 'fill grid with [COLOR]',
@@ -182,8 +186,10 @@ export class blockClass {
         const end = rgb(END);
         const vertical = DIRECTION === 'vertical';
         const steps = (vertical ? this.height : this.width) - 1;
-        const ramp = Array.from({length: steps + 1}, (_, i) =>
-            start.map((channel, k) => Math.round(channel + (end[k] - channel) * i / steps)));
+        const ramp = Array.from({length: steps + 1}, (_, i) => {
+            const progress = steps === 0 ? 0 : i / steps;
+            return start.map((channel, k) => Math.round(channel + (end[k] - channel) * progress));
+        });
 
         for (let y = 0; y < this.height; y++) {
             for (let x = 0; x < this.width; x++) {
@@ -197,6 +203,14 @@ export class blockClass {
         const y = Number(ROW) - 1;
         if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= this.width || y >= this.height) return;
         this.frame.set(rgb(COLOR), 3 * (y * this.width + x));
+    }
+
+    showPattern({PATTERN}) {
+        const pattern = decodePattern(PATTERN);
+        if (!pattern) return;
+        this.setSize({SIZE: pattern.size});
+        this.frame = pattern.pixels;
+        return this.showGrid();
     }
 
     showGrid() {

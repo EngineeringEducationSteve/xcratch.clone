@@ -12503,7 +12503,15 @@ class Blocks extends react__WEBPACK_IMPORTED_MODULE_4__.Component {
 
     // scratch-blocks implements a menu or custom field as a special kind of block ("shadow" block)
     // these actually define blocks and MUST run regardless of the UI state
-    defineBlocks(Object.getOwnPropertyNames(categoryInfo.customFieldTypes).map(fieldTypeName => categoryInfo.customFieldTypes[fieldTypeName].scratchBlocksDefinition));
+    const customFields = Object.values(categoryInfo.customFieldTypes);
+    for (const {extendedName, fieldImplementation} of customFields) {
+      const fieldType = `field_${extendedName}`;
+      const Field = this.ScratchBlocks.Field;
+      if (typeof fieldImplementation === 'function' && !Field.TYPE_MAP_[fieldType]) {
+        Field.register(fieldType, fieldImplementation(this.ScratchBlocks));
+      }
+    }
+    defineBlocks(customFields.map(field => field.scratchBlocksDefinition));
     defineBlocks(categoryInfo.menus);
     defineBlocks(categoryInfo.blocks);
 

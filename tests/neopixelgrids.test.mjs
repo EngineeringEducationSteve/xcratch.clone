@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import test from 'node:test';
 import {blockClass as NeoPixelGrids} from '../extensions/neopixelgrids.js';
+import {decodePattern, defaultPattern, encodePattern, sizes} from '../extensions/neopixel-pattern.js';
 
 function setup(context, writeFrame) {
     const frames = [];
@@ -54,7 +55,7 @@ test('sends one black or filled Spotlight frame of the correct size for each gri
     assert.equal(extension.isConnected(), true);
     assert.deepEqual(frames, []);
 
-    for (const [size, count] of [['5x5', 25], ['8x4', 32], ['8x8', 64], ['13x9', 117]]) {
+    for (const [size, count] of [['5x5', 25], ['8x1', 8], ['8x4', 32], ['8x8', 64], ['13x9', 117]]) {
         extension.setSize({SIZE: size});
         await extension.showGrid();
         assert.equal(frames.at(-1), '000000000'.repeat(count) + '\n');
@@ -84,6 +85,21 @@ test('interpolates each RGB channel along the selected axis and addresses pixels
         '016002085' + '026032048' + '016002085'.repeat(6), '000000000'.repeat(8)
     ];
     assert.equal(frames.at(-1), rows.join('') + '\n');
+});
+
+test('draws the 8 × 1 strip from the DIN end and handles a single-row gradient', async context => {
+    const {extension, frames, connect} = setup(context);
+    await connect();
+    extension.setSize({SIZE: '8x1'});
+    extension.gradient({DIRECTION: 'vertical', START: '#0c2030', END: '#ffffff'});
+    await extension.showGrid();
+    assert.equal(frames.at(-1), '012032048'.repeat(8) + '\n');
+
+    extension.gradient({DIRECTION: 'horizontal', START: '#000000', END: '#700038'});
+    extension.setPixel({COLUMN: 8, ROW: 1, COLOR: '#010203'});
+    extension.setPixel({COLUMN: 1, ROW: 2, COLOR: '#ffffff'});
+    await extension.showGrid();
+    assert.equal(frames.at(-1), '000000000016000008032000016048000024064000032080000040096000048001002003\n');
 });
 
 test('queues snapshots of frames even when later drawing changes the buffer', async context => {
@@ -131,4 +147,27 @@ test('can retry after cancelling and resets the drawing when the grid reconnects
     await connect();
     await extension.showGrid();
     assert.deepEqual(frames, ['000000000'.repeat(117) + '\n']);
+});
+
+test('shows a saved pattern at its own size and ignores malformed patterns', async context => {
+    const {extension, frames, connect} = setup(context);
+    await connect();
+
+    for (const [size, [width, height]] of sizes) {
+        const pixels = new Uint8Array(width * height * 3);
+        pixels.set([255, 0, 10]);
+        pixels.set([1, 2, 3], pixels.length - 3);
+        const pattern = encodePattern(size, pixels);
+        assert.deepEqual(decodePattern(pattern), {size, width, height, pixels});
+
+        await extension.showPattern({PATTERN: pattern});
+        assert.equal(frames.at(-1), '255000010' + '000000000'.repeat(width * height - 2) + '001002003\n');
+    }
+
+    const sent = frames.length;
+    for (const PATTERN of [null, '', '100x100:00', defaultPattern.slice(0, -1), defaultPattern + '00',
+        defaultPattern.slice(0, -1) + 'z']) {
+        assert.equal(extension.showPattern({PATTERN}), undefined);
+    }
+    assert.equal(frames.length, sent);
 });
