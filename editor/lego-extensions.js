@@ -2,7 +2,7 @@ import {Ev3WebSerial} from '../extensions/ev3-web-serial.js';
 import {LegoWebBluetooth} from '../extensions/lego-web-bluetooth.js';
 
 const ids = [
-    'legoble', 'legomario', 'legoluigi', 'legopeach', 'spikeessential', 'wedo1',
+    'legoble', 'legomario', 'legoluigi', 'legopeach', 'spikeessential', 'spikeprime', 'wedo1',
     'legocsaisingle', 'legocsaidouble', 'legocsaicolor', 'legocsaicontroller',
     'fabbeats', 'fabkey', 'codebuilderfablab', 'fabgardensensor', 'fabasketch', 'fablabstudy', 'spiderbot', 'neopixelgrids'
 ];

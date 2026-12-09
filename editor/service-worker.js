@@ -79,7 +79,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "lego-extensions.js",
-    "revision": "1def124a391bd4070dcd201764873bc0"
+    "revision": "3add60c496e11959e2cff36f01093826"
   }, {
     "url": "../extensions/lego-web-bluetooth.js",
     "revision": "68af928693e262784cff24bcf824cbc8"
@@ -95,6 +95,18 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
   }, {
     "url": "../extensions/legopeach.js",
     "revision": "829d39b80d63e027a32a75792ebbfda9"
+  }, {
+    "url": "../extensions/spikeprime.js",
+    "revision": "c3d65bedca606420c65ce213bfe397a3"
+  }, {
+    "url": "../extensions/spikeprime-protocol.js",
+    "revision": "4966fceee83a6169f2c4bfcfd88c379e"
+  }, {
+    "url": "../extensions/artwork/spikeprime.png",
+    "revision": "100521019220602230c2859723ba312c"
+  }, {
+    "url": "../docs/spike-prime-bridge.py",
+    "revision": "a440718149fc1f4f51601a1f0f2cad8c"
   }, {
     "url": "../extensions/spikeessential.js",
     "revision": "df4b39ff83db7ed8862138f0f20d7d88"

@@ -18,6 +18,7 @@
         <li><a id="peach" href="../extensions/legopeach.js">LEGO Peach</a></li>
         <li><a id="blue" href="../extensions/legoble.js">LEGO BLE Device</a></li>
         <li><a id="lego" href="../extensions/spikeessential.js">LEGO SPIKE Essential</a></li>
+        <li><a href="#spike-prime">LEGO SPIKE Prime</a></li>
         <li><a href="#wedo1">LEGO Education WeDo 1.0 (USB)</a></li>
         <li>LEGO Education WeDo 2.0</li>
         <li><a href="#ev3">LEGO MINDSTORMS EV3</a></li>
@@ -30,6 +31,10 @@
     <h2 id="wedo1">LEGO Education WeDo 1.0</h2>
     <p>Plug the original WeDo hub into USB and open FabScratch over HTTPS in desktop Chrome or Edge. Choose <strong>Add Extension → LEGO Education WeDo 1.0</strong>, click <strong>Start Searching</strong>, and select the hub in the browser’s USB device picker.</p>
     <p>Control motors on port A, port B, or both. Read distance on a 0–100 scale and tilt as a direction or a number. Sensor blocks can look on a specific port or automatically use the first port with the matching sensor. The red stop button stops both motors.</p>
+
+    <h2 id="spike-prime">LEGO SPIKE Prime</h2>
+    <p>Use a SPIKE Prime hub running LEGO firmware 3.x. Open FabScratch over HTTPS in Chrome or Edge. Turn on the hub, press its Bluetooth button, then choose <strong>Add Extension → LEGO SPIKE Prime → Start Searching</strong> and select the hub. Color, distance, force, motor position, hub orientation, and battery blocks are available once connected.</p>
+    <p>For motor control, paste the <a href="../docs/spike-prime-bridge.py" download>FabScratch motor bridge</a> into a Python project in the LEGO SPIKE app and download it to a free hub slot. Disconnect the SPIKE app before connecting from FabScratch. Run <strong>start Prime motor bridge in slot</strong> with the slot number you used (0–19), then check <strong>Prime motor bridge ready?</strong> before running motors. Positive and negative speeds run in opposite directions. The Scratch stop button stops the motors, and the hub bridge stops them if the connection drops.</p>
 
     <h2 id="cs-ai">LEGO Education Computer Science &amp; AI</h2>
     <p>Connect each device using its own card in <strong>Add Extension</strong>: Single Motor, Double Motor, Color Sensor, or Controller. Before you click <strong>Start Searching</strong>, choose the color of the card assigned to the device. Leave it on <strong>Any color</strong> if the device has no assigned card or you don’t know its color. You can use these devices together in one project.</p>
