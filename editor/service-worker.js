@@ -97,10 +97,10 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "829d39b80d63e027a32a75792ebbfda9"
   }, {
     "url": "../extensions/spikeprime.js",
-    "revision": "c3d65bedca606420c65ce213bfe397a3"
+    "revision": "d9cde126ff7ccad42e1d66c52a430626"
   }, {
     "url": "../extensions/spikeprime-protocol.js",
-    "revision": "4966fceee83a6169f2c4bfcfd88c379e"
+    "revision": "afc00a8c5cd837cba9f444f538e7850a"
   }, {
     "url": "../extensions/artwork/spikeprime.png",
     "revision": "100521019220602230c2859723ba312c"

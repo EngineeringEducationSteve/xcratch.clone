@@ -3,7 +3,7 @@
 const blockLength = 84;
 const packetLimit = 8192;
 
-export function encodePrimeMessage(data) {
+export function encodePrimeMessage(data, {priority = false} = {}) {
     const frame = [255];
     let codeIndex = 0;
     let count = 0;
@@ -20,7 +20,7 @@ export function encodePrimeMessage(data) {
         count = 0;
     }
     frame[codeIndex] = 3 + count;
-    return Uint8Array.of(...frame.map(byte => byte ^ 3), 2);
+    return Uint8Array.of(...(priority ? [1] : []), ...frame.map(byte => byte ^ 3), 2);
 }
 
 function decode(frame) {

@@ -9,7 +9,8 @@ const rx = '0000fd02-0001-1000-8000-00805f9b34fb';
 const tx = '0000fd02-0002-1000-8000-00805f9b34fb';
 
 test('Prime framing preserves data across fragments and interleaved priority messages', () => {
-    assert.deepEqual([...encodePrimeMessage([0])], [0, 0, 2]); // LEGO InfoRequest
+    assert.deepEqual([...encodePrimeMessage([0], {priority: true})], [1, 0, 0, 2]); // LEGO InfoRequest
+    assert.deepEqual([...encodePrimeMessage([0])], [0, 0, 2]);
     assert.deepEqual([...encodePrimeMessage([40, 100, 0])], [6, 43, 103, 0, 2]);
     const long = Array.from({length: 256}, (_, i) => i);
     const frame = encodePrimeMessage(long);
@@ -51,6 +52,8 @@ function setup(context, product = 0) {
     const writer = {
         properties: {writeWithoutResponse: true},
         async writeValueWithoutResponse(packet) {
+            // A hub that starts unsynchronized ignores requests without a frame-start marker.
+            if (packet[0] !== 1) return;
             stream.push(packet, bytes => {
                 outgoing.push([...bytes]);
                 if (bytes[0] === 0) {

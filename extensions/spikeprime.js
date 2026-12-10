@@ -8,6 +8,11 @@ const rx = '0000fd02-0001-1000-8000-00805f9b34fb';
 const tx = '0000fd02-0002-1000-8000-00805f9b34fb';
 const artwork = new URL('./artwork/spikeprime.png', import.meta.url).href;
 const bridgeSignature = [70, 83, 80, 49]; // FSP1
+const responseTimeouts = {
+    1: 'Bluetooth connected, but the SPIKE Prime hub did not answer the identification request. Close the SPIKE app and try again.',
+    41: 'The SPIKE Prime hub identified itself over Bluetooth, but did not acknowledge the sensor request.',
+    31: 'The SPIKE Prime hub did not acknowledge the request to start the motor bridge.'
+};
 const heartbeatMs = 350;
 const motorTimeoutMs = 1200;
 const ports = [...'ABCDEF'];
@@ -116,7 +121,7 @@ export class blockClass {
                 clearTimeout(timeout);
                 session.pending = null;
                 if (response) resolve(response);
-                else reject(new Error('No response from the SPIKE Prime hub.'));
+                else reject(new Error(responseTimeouts[expected]));
             };
             const timeout = setTimeout(finish, 4000);
             session.pending = {expected, finish};
@@ -127,7 +132,8 @@ export class blockClass {
     }
 
     write(session, bytes) {
-        return session.ble.write(service, rx, encodePrimeMessage(bytes));
+        // Explicitly start each client request so a freshly connected hub can synchronize.
+        return session.ble.write(service, rx, encodePrimeMessage(bytes, {priority: true}));
     }
 
     receive(session, bytes) {
