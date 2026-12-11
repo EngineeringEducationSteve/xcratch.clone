@@ -44,8 +44,25 @@ test('FabLab Inventions displays its new name and keeps its saved block opcodes'
     press('w', 'f');
     assert.deepEqual(events, [
         ['codebuilderfablab_whenTilt', 'W'], ['codebuilderfablab_whenGesture', 'W'],
-        ['codebuilderfablab_whenTemperature', 'F']
+        ['codebuilderfablab_whenTemperature', 'F'], ['codebuilderfablab_whenSpectralGreen', 'F']
     ]);
+});
+
+test('FabLab Inventions maps all fifteen spectral analyzer keys to the matching color levels', () => {
+    const {extension, press, events} = setup(FabLabInventions);
+    const {menus} = extension.getInfo();
+    const channels = [
+        ['whenSpectralRed', 'ABCDE'], ['whenSpectralGreen', 'FGHIJ'], ['whenSpectralBlue', 'KLMNO']
+    ];
+    for (const [opcode, keys] of channels) {
+        assert.deepEqual(menus[opcode].items, [...keys].map((value, index) => ({
+            value, text: `Level ${index + 1} (key ${value})`
+        })));
+    }
+
+    press(...'aBcDeFgHiJkLmNo', 'P', '1', 'enter');
+    assert.deepEqual(events.filter(([opcode]) => opcode.startsWith('codebuilderfablab_whenSpectral')),
+        channels.flatMap(([opcode, keys]) => [...keys].map(key => [`codebuilderfablab_${opcode}`, key])));
 });
 
 test('FabLab Study labels the hardware inputs and preserves the saved controller opcodes', () => {

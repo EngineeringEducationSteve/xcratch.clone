@@ -6,6 +6,8 @@ const labeledKeys = entries => entries.map(([value, label]) => ({
     value
 }));
 
+const spectralLevels = keys => labeledKeys([...keys].map((key, index) => [key, `Level ${index + 1}`]));
+
 function ranges(keys, limits, unit) {
     return [...keys].map((value, index) => {
         const lower = limits[index - 1];
@@ -43,7 +45,7 @@ const devices = {
     // Saved projects store this extension ID as part of each block opcode.
     codebuilderfablab: {
         name: 'FabLab Inventions',
-        description: 'Use FabLab temperature, tilt, and gesture devices.',
+        description: 'Use FabLab temperature, tilt, gesture, and spectral analyzer devices.',
         helpAnchor: 'fablabinventions',
         color: '#247881',
         hats: [
@@ -51,7 +53,10 @@ const devices = {
                 ['A', '30–44'], ['B', '45–59'], ['C', '60–74'], ['D', '75–89'], ['E', '90–100'], ['F', '100–120']
             ])),
             keyboardHat('whenTilt', 'when FabLab Tilt [KEY]', labeledKeys(directions)),
-            keyboardHat('whenGesture', 'when FabLab Gesture [KEY]', labeledKeys(directions))
+            keyboardHat('whenGesture', 'when FabLab Gesture [KEY]', labeledKeys(directions)),
+            keyboardHat('whenSpectralRed', 'when Spectral Analyzer red is [KEY]', spectralLevels('ABCDE')),
+            keyboardHat('whenSpectralGreen', 'when Spectral Analyzer green is [KEY]', spectralLevels('FGHIJ')),
+            keyboardHat('whenSpectralBlue', 'when Spectral Analyzer blue is [KEY]', spectralLevels('KLMNO'))
         ]
     },
     fabgardensensor: {

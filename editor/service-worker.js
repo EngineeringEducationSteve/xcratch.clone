@@ -127,7 +127,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "f0243725486316eee485f0b14065dec0"
   }, {
     "url": "../extensions/fablab-keyboard.js",
-    "revision": "d8dd0283e93df7a756d7c791b1818c30"
+    "revision": "c8a17867bcaa11cc8f00b9897221b119"
   }, {
     "url": "../extensions/fabbeats.js",
     "revision": "a73bb358f0126e7bafc16a82c291eaba"
