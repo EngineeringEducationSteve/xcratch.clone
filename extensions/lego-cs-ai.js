@@ -6,6 +6,7 @@ const service = '0000fd02-0000-1000-8000-00805f9b34fb';
 const command = '0000fd02-0001-1000-8000-00805f9b34fb';
 const notifications = '0000fd02-0002-1000-8000-00805f9b34fb';
 const companyId = 0x0397;
+const singleMotorConnections = new WeakMap();
 // Connection-card colors use firmware IDs in byte 2 of LEGO manufacturer data.
 const connectionCardColors = new Map([
     ['Red', 9], ['Yellow', 7], ['Blue', 3], ['Green', 6],
@@ -20,11 +21,18 @@ const menu = (name, defaultValue) => ({type: 'string', menu: name, defaultValue}
 const block = (opcode, text, blockType, args = {}) => ({opcode, text, blockType, arguments: args});
 const side = menu('side', '1');
 const power = number(50);
-const motorBlocks = [
-    block('singleMotorPower', 'run motor at [POWER] % power', 'command', {POWER: power}),
-    block('singleMotorStop', 'stop motor', 'command'),
-    block('singleMotorPosition', 'motor position', 'reporter')
-];
+function singleMotor(slot, id) {
+    return {
+        id, kind: 0, name: `Single Motor ${slot}`,
+        artwork: 'legocsaisingle',
+        description: `Connect and control single motor ${slot}.`,
+        blocks: [
+            block('singleMotorPower', `run single motor ${slot} at [POWER] % power`, 'command', {POWER: power}),
+            block('singleMotorStop', `stop single motor ${slot}`, 'command'),
+            block('singleMotorPosition', `single motor ${slot} position`, 'reporter')
+        ]
+    };
+}
 const doubleBlocks = [
     block('setMotorPower', 'run [MOTOR] at [POWER] % power', 'command', {MOTOR: menu('motors', '3'), POWER: power}),
     block('stopMotor', 'stop [MOTOR]', 'command', {MOTOR: menu('motors', '3')}),
@@ -41,7 +49,10 @@ const controllerBlocks = [
 ];
 
 const devices = [
-    {id: 'legocsaisingle', name: 'Single Motor', kind: 0, blocks: motorBlocks, description: 'Run one motor and read its position.'},
+    // Keep the original extension ID so saved single-motor projects use slot A.
+    singleMotor('A', 'legocsaisingle'),
+    singleMotor('B', 'legocsaisingleb'),
+    singleMotor('C', 'legocsaisinglec'),
     {id: 'legocsaidouble', name: 'Double Motor', kind: 1, blocks: doubleBlocks, description: 'Run two motors and read position and tilt.'},
     {id: 'legocsaicolor', name: 'Color Sensor', kind: 2, blocks: colorBlocks, description: 'Read colors and reflected light.'},
     {id: 'legocsaicontroller', name: 'Controller', kind: 3, blocks: controllerBlocks, description: 'Read both levers to control a project.'}
@@ -51,6 +62,9 @@ class LegoCsAiBlocks {
     constructor(runtime, device) {
         this.runtime = runtime;
         this.device = device;
+        if (device.kind === 0 && !singleMotorConnections.has(runtime)) {
+            singleMotorConnections.set(runtime, new Map());
+        }
         this.reset();
         runtime.registerPeripheralExtension(device.id, this);
         if (device.kind < 2) {
@@ -91,13 +105,38 @@ class LegoCsAiBlocks {
                 manufacturerData: {[companyId]: {dataPrefix}}
             }]
         }, () => this.initialize(transport), () => {
+            this.releaseMotor(transport);
             if (this.ble === transport) this.reset();
         });
         this.ble = transport;
     }
 
-    connect(id) {
-        return this.ble?.connectPeripheral(id);
+    async connect(id) {
+        const transport = this.ble;
+        if (!transport?.active || transport.device?.id !== id) return;
+        if (this.device.kind === 0) {
+            const slots = singleMotorConnections.get(this.runtime);
+            const existing = slots.get(id);
+            if (existing?.transport.active && existing.transport !== transport) {
+                transport.disconnect();
+                this.runtime.emit(this.runtime.constructor.PERIPHERAL_REQUEST_ERROR, {
+                    extensionId: this.device.id,
+                    message: `That motor is already connected as ${existing.name}.`
+                });
+                return;
+            }
+            slots.set(id, {transport, name: this.device.name});
+        }
+        await transport.connectPeripheral(id);
+        if (!transport.active) this.releaseMotor(transport);
+    }
+
+    releaseMotor(transport) {
+        if (this.device.kind !== 0 || !transport) return;
+        const slots = singleMotorConnections.get(this.runtime);
+        for (const [id, current] of slots) {
+            if (current.transport === transport) slots.delete(id);
+        }
     }
 
     async disconnect() {
@@ -106,6 +145,7 @@ class LegoCsAiBlocks {
         this.initialized = false;
         if (stop) await transport.write(service, command, Uint8Array.of(138, this.device.kind === 0 ? 1 : 3));
         transport?.disconnect();
+        this.releaseMotor(transport);
         if (this.ble === transport) this.reset();
     }
 
@@ -215,7 +255,7 @@ class LegoCsAiBlocks {
 
 export function createCsAiExtension(id) {
     const device = devices.find(candidate => candidate.id === id);
-    const artwork = new URL(`./artwork/${id}.png`, import.meta.url).href;
+    const artwork = new URL(`./artwork/${device.artwork ?? id}.png`, import.meta.url).href;
     return {
         entry: {
             name: `LEGO CS & AI: ${device.name}`,

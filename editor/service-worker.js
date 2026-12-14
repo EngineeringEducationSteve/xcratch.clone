@@ -79,10 +79,10 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "lego-extensions.js",
-    "revision": "3add60c496e11959e2cff36f01093826"
+    "revision": "eac3e9a67aa842e921d5ff25659ee06f"
   }, {
     "url": "../extensions/lego-web-bluetooth.js",
-    "revision": "68af928693e262784cff24bcf824cbc8"
+    "revision": "1b0817c183d79753818ffe7f943d51aa"
   }, {
     "url": "../extensions/legoble.js",
     "revision": "872b8a443a15c955b121edbc9b2de9a3"
@@ -112,7 +112,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "df4b39ff83db7ed8862138f0f20d7d88"
   }, {
     "url": "../extensions/lego-cs-ai.js",
-    "revision": "b47c23aba0ebdfc4d0c28909c9447cfc"
+    "revision": "5fecbc41b5ded4103776e6e2006692e1"
   }, {
     "url": "../extensions/legocsaicolor.js",
     "revision": "95b0ec797344a0afe1a49a7246f97c0d"
@@ -125,6 +125,15 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
   }, {
     "url": "../extensions/legocsaisingle.js",
     "revision": "f0243725486316eee485f0b14065dec0"
+  }, {
+    "url": "../extensions/legocsaisingleb.js",
+    "revision": "c97c66b7b1174ab3e36f29aaef23b0ab"
+  }, {
+    "url": "../extensions/legocsaisinglec.js",
+    "revision": "47de71cba66f278f6a903df9e8fe51db"
+  }, {
+    "url": "robotics-arena.sb3",
+    "revision": "0ffe3b724f27b15dc080925ae54e0dd5"
   }, {
     "url": "../extensions/fablab-keyboard.js",
     "revision": "c8a17867bcaa11cc8f00b9897221b119"
@@ -217,7 +226,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "b28772d6bef7603f092fb14d88828dc8"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js",
-    "revision": "8b1a1b066788b7ff7e5213b025b76d42"
+    "revision": "563eb6cb6ac190dd51feadb9dc29b6b2"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js.map",
     "revision": "707118acb2c63ea3b0018b00e8aa9566"

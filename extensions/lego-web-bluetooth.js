@@ -57,8 +57,9 @@ export class LegoWebBluetooth {
 
     async connectPeripheral(id) {
         const device = this.device;
-        if (!device || device.id !== id) return;
+        if (!this.active || !device || device.id !== id || this.gattRequested) return;
 
+        this.gattRequested = true;
         device.addEventListener('gattserverdisconnected', this.onDisconnected);
         try {
             const server = await device.gatt.connect();
@@ -85,7 +86,7 @@ export class LegoWebBluetooth {
         }
         this.notifications.clear();
         this.characteristics.clear();
-        this.device?.gatt?.disconnect();
+        if (this.gattRequested) this.device?.gatt?.disconnect();
         this.device = null;
         this.server = null;
         this.runtime.emit(this.runtime.constructor.PERIPHERAL_DISCONNECTED);

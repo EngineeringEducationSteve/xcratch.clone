@@ -3,7 +3,7 @@ import {LegoWebBluetooth} from '../extensions/lego-web-bluetooth.js';
 
 const ids = [
     'legoble', 'legomario', 'legoluigi', 'legopeach', 'spikeessential', 'spikeprime', 'wedo1',
-    'legocsaisingle', 'legocsaidouble', 'legocsaicolor', 'legocsaicontroller',
+    'legocsaisingle', 'legocsaisingleb', 'legocsaisinglec', 'legocsaidouble', 'legocsaicolor', 'legocsaicontroller',
     'fabbeats', 'fabkey', 'codebuilderfablab', 'fabgardensensor', 'fabasketch', 'fablabstudy', 'spiderbot', 'neopixelgrids'
 ];
 const site = new URL('../', import.meta.url);

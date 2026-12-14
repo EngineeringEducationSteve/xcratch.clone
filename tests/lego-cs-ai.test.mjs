@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {blockClass as SingleMotor} from '../extensions/legocsaisingle.js';
+import {blockClass as SingleMotorB} from '../extensions/legocsaisingleb.js';
+import {blockClass as SingleMotorC} from '../extensions/legocsaisinglec.js';
 import {blockClass as DoubleMotor} from '../extensions/legocsaidouble.js';
 import {blockClass as ColorSensor} from '../extensions/legocsaicolor.js';
 import {blockClass as Controller} from '../extensions/legocsaicontroller.js';
@@ -20,7 +22,7 @@ class Runtime {
     registerPeripheralExtension(_id, extension) { this.peripheral = extension; }
 }
 
-function simulateDevice(product, unsolicitedPayload, rpcMinor = 3, expectedPrefix = [2, product]) {
+function simulateDevice(product, unsolicitedPayload, rpcMinor = 3, expectedPrefix = [2, product], id = 'kit') {
     const notify = Object.assign(new EventTarget(), {
         async startNotifications() {},
         deliver(bytes) {
@@ -58,7 +60,7 @@ function simulateDevice(product, unsolicitedPayload, rpcMinor = 3, expectedPrefi
             };
         }
     };
-    const device = Object.assign(new EventTarget(), {id: 'kit', name: 'Kit', gatt});
+    const device = Object.assign(new EventTarget(), {id, name: 'Kit', gatt});
     Object.defineProperty(navigator, 'bluetooth', {
         configurable: true,
         value: {
@@ -71,7 +73,7 @@ function simulateDevice(product, unsolicitedPayload, rpcMinor = 3, expectedPrefi
             }
         }
     });
-    return {writes, notify};
+    return {writes, notify, device};
 }
 
 async function connect(Extension, options) {
@@ -145,4 +147,45 @@ test('connection card filtering uses the LEGO firmware color IDs', async () => {
         assert.equal(extension.isConnected(), true, cardColor);
         await extension.disconnect();
     }
+});
+
+test('three single motors keep independent connections, telemetry, and stop commands', async () => {
+    const runtime = new Runtime();
+    const stopAll = [];
+    runtime.on = (event, handler) => {
+        assert.equal(event, 'PROJECT_STOP_ALL');
+        stopAll.push(handler);
+    };
+    const slots = [SingleMotor, SingleMotorB, SingleMotorC].map(Extension => new Extension(runtime));
+    const scan = async (slot, device) => {
+        Object.defineProperty(navigator, 'bluetooth', {
+            configurable: true, value: {async requestDevice() { return device; }}
+        });
+        slot.scan();
+        await Promise.resolve();
+        await slot.connect(device.id);
+    };
+
+    const devices = slots.map((_, i) =>
+        simulateDevice(0, [10, 1, 0, 0, 0, 0, 0, 0, i + 10, 0, 0, 0, 0], 3, [2, 0], `motor-${i}`));
+    await scan(slots[0], devices[0].device);
+    await scan(slots[1], devices[0].device);
+    assert.equal(slots[0].isConnected(), true);
+    assert.equal(slots[1].isConnected(), false);
+    assert.match(runtime.events.at(-1)[1].message, /already connected as Single Motor A/);
+    await scan(slots[1], devices[1].device);
+    await scan(slots[2], devices[2].device);
+    assert.deepEqual(slots.map(slot => slot.getInfo().id), ['legocsaisingle', 'legocsaisingleb', 'legocsaisinglec']);
+    assert.deepEqual(slots.map(slot => slot.singleMotorPosition()), [10, 11, 12]);
+
+    await slots[1].singleMotorPower({POWER: 30});
+    assert.deepEqual(devices[1].writes.at(-1), [132, 1, 184, 11]);
+    assert.equal(devices[0].writes.length, 2);
+    assert.equal(devices[2].writes.length, 2);
+    await Promise.all(stopAll.map(stop => stop()));
+    assert(devices.every(device => device.writes.at(-1).join() === '138,1'));
+
+    await slots[0].disconnect();
+    assert.deepEqual(slots.map(slot => slot.isConnected()), [false, true, true]);
+    await Promise.all(slots.slice(1).map(slot => slot.disconnect()));
 });

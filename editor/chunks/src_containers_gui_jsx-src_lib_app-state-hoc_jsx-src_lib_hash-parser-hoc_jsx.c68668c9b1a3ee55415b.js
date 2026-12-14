@@ -29973,6 +29973,16 @@ const vmManagerHOC = function vmManagerHOC(WrappedComponent) {
           return response.arrayBuffer();
         }).catch(() => this.props.projectData);
       }
+      if (!this.props.isPlayerOnly &&
+          this.props.projectId === _reducers_project_state__WEBPACK_IMPORTED_MODULE_6__.defaultProjectId) {
+        return fetch(new URL('robotics-arena.sb3', document.baseURI)).then(response => {
+          if (!response.ok) throw new Error(`Starter project request failed: ${response.status}`);
+          return response.arrayBuffer();
+        }).catch(error => {
+          console.warn('Could not load the FabScratch starter project:', error);
+          return this.props.projectData;
+        });
+      }
       return Promise.resolve(this.props.projectData);
     }
     loadProject() {
