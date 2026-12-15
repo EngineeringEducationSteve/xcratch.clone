@@ -79,10 +79,31 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "lego-extensions.js",
-    "revision": "eac3e9a67aa842e921d5ff25659ee06f"
+    "revision": "0d63e7a277086bc477502080744a640b"
   }, {
     "url": "../extensions/lego-web-bluetooth.js",
     "revision": "1b0817c183d79753818ffe7f943d51aa"
+  }, {
+    "url": "../extensions/sound-pitch.js",
+    "revision": "3c916e63faa9d14df0a8316ec401d89f"
+  }, {
+    "url": "../extensions/sphero-robot.js",
+    "revision": "ea135b273331765de35853800f17e9b8"
+  }, {
+    "url": "../extensions/sphero.js",
+    "revision": "ee12b85ab201872d6b44d8bb1f70c268"
+  }, {
+    "url": "../extensions/spherobolt.js",
+    "revision": "8d85ba3a72779316341909dd8c72cf44"
+  }, {
+    "url": "../extensions/spherorvr.js",
+    "revision": "76707d059af8806afe8578a9b11ef0ca"
+  }, {
+    "url": "../extensions/artwork/spherobolt.png",
+    "revision": "357e16441a2c56a8efc382f1e6f95c27"
+  }, {
+    "url": "../extensions/artwork/spherorvr.png",
+    "revision": "7d281b3052c4b931e8307c577ad544b6"
   }, {
     "url": "../extensions/legoble.js",
     "revision": "872b8a443a15c955b121edbc9b2de9a3"
@@ -175,10 +196,10 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "662487847c4c88fd57b74336a3794f64"
   }, {
     "url": "../extensions/neopixel-pattern-field.js",
-    "revision": "c8f0e204f8363f8f3ee70a9914a56fa8"
+    "revision": "f828ff94364c35a671ed88855d19cfb0"
   }, {
     "url": "../extensions/neopixel-pattern.css",
-    "revision": "9303db5de87fe51d07d77af0b8b87bd1"
+    "revision": "a7f1a07f706f3a82fc7900ca4ebc9ae2"
   }, {
     "url": "../extensions/artwork/neopixelgrids.png",
     "revision": "ba2e554197c077e6f28f49052ddff7f9"
@@ -229,7 +250,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "b28772d6bef7603f092fb14d88828dc8"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js",
-    "revision": "a26e06bbfb3e4669afbd4f5d8b6d5a13"
+    "revision": "1be4e442e50e0ff52c11109fce2c2475"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js.map",
     "revision": "707118acb2c63ea3b0018b00e8aa9566"
@@ -241,7 +262,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "8e11e621e41fbdf6b19c0fc690f3d345"
   }, {
     "url": "chunks/vendors-node_modules_microbit_microbit-universal-hex_dist_esm5_universal-hex_js-node_modules_-c70132.28b3ba48fe0854fdba4e.js",
-    "revision": "b06034af1420a3f26cdb23cdcfda9077"
+    "revision": "58a4ba547f7974194d40a636400ead43"
   }, {
     "url": "chunks/vendors-node_modules_microbit_microbit-universal-hex_dist_esm5_universal-hex_js-node_modules_-c70132.28b3ba48fe0854fdba4e.js.map",
     "revision": "341f4e0f0995bc4932f02dd62d928863"

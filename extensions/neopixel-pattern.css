@@ -39,6 +39,10 @@
     gap: 5px;
 }
 
+.neopixel-pattern-size[hidden] {
+    display: none;
+}
+
 .neopixel-pattern button,
 .neopixel-pattern select {
     border: 1px solid #b0a3d4;

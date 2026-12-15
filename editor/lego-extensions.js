@@ -1,10 +1,11 @@
+import {createSoundPitchReader, nearestNote} from '../extensions/sound-pitch.js';
 import {Ev3WebSerial} from '../extensions/ev3-web-serial.js';
 import {LegoWebBluetooth} from '../extensions/lego-web-bluetooth.js';
 
 const ids = [
     'legoble', 'legomario', 'legoluigi', 'legopeach', 'spikeessential', 'spikeprime', 'wedo1',
     'legocsaisingle', 'legocsaisingleb', 'legocsaisinglec', 'legocsaidouble', 'legocsaicolor', 'legocsaicontroller',
-    'fabbeats', 'fabkey', 'codebuilderfablab', 'fabgardensensor', 'fabasketch', 'fablabstudy', 'spiderbot', 'neopixelgrids'
+    'fabbeats', 'fabkey', 'codebuilderfablab', 'fabgardensensor', 'fabasketch', 'fablabstudy', 'spiderbot', 'neopixelgrids', 'spherobolt', 'spherorvr'
 ];
 const site = new URL('../', import.meta.url);
 const modules = new Map(ids.map(id => [id, new URL(`extensions/${id}.js`, site).href]));
@@ -34,6 +35,8 @@ function resolveExtensionURL(input) {
 }
 
 export async function installLegoExtensions(manager, preload) {
+    manager.runtime.readSoundPitch = createSoundPitchReader(manager.runtime);
+    manager.runtime.readSoundNote = () => nearestNote(manager.runtime.readSoundPitch());
     const fetchExtension = manager.fetchExtension.bind(manager);
     manager.fetchExtension = url => fetchExtension(resolveExtensionURL(url));
     if (LegoWebBluetooth.isSupported()) {

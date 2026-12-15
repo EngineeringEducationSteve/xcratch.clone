@@ -25,21 +25,22 @@ function pixelColor(pixels, i) {
     return `rgb(${pixels[offset]}, ${pixels[offset + 1]}, ${pixels[offset + 2]})`;
 }
 
-function buildEditor(parent, initial, save, close) {
+function buildEditor(parent, initial, save, close, fixedSize, title) {
     let {size, width, height, pixels} = initial;
     let color = palette[2][1];
     const panel = element(parent, 'div', 'neopixel-pattern');
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'NeoPixel pattern');
+    panel.setAttribute('aria-label', title);
 
     const header = element(panel, 'div', 'neopixel-pattern-bar');
-    element(header, 'strong', '', 'NeoPixel pattern');
+    element(header, 'strong', '', title);
     const sizeLabel = element(header, 'label', 'neopixel-pattern-size', 'Grid size');
     const sizeSelect = element(sizeLabel, 'select');
     for (const [value, dimensions] of sizes) {
         element(sizeSelect, 'option', '', dimensions.join(' × ')).value = value;
     }
     sizeSelect.value = size;
+    sizeLabel.hidden = Boolean(fixedSize);
 
     const colors = element(panel, 'div', 'neopixel-pattern-colors');
     colors.setAttribute('role', 'group');
@@ -141,10 +142,11 @@ function buildEditor(parent, initial, save, close) {
 
     selectColor(color);
     renderGrid();
-    return sizeSelect;
+    return fixedSize ? swatches[0] : sizeSelect;
 }
 
-export function createPatternField(Blockly) {
+export function createPatternField(Blockly, {fixedSize, title = 'NeoPixel pattern'} = {}) {
+    const startingPattern = fixedSize ? encodePattern(fixedSize, new Uint8Array(sizes.get(fixedSize).reduce((a, b) => a * b) * 3)) : defaultPattern;
     const stylesheet = new URL('./neopixel-pattern.css', import.meta.url).href;
     if (!document.getElementById('neopixel-pattern-style')) {
         const link = element(document.head, 'link');
@@ -155,18 +157,19 @@ export function createPatternField(Blockly) {
 
     return class PatternField extends Blockly.Field {
         static fromJson() {
-            return new PatternField(defaultPattern);
+            return new PatternField(startingPattern);
         }
 
         setValue(value) {
-            if (decodePattern(value)) super.setValue(value);
+            const pattern = decodePattern(value);
+            if (pattern && (!fixedSize || pattern.size === fixedSize)) super.setValue(value);
         }
 
         init() {
             if (this.fieldGroup_) return;
             super.init();
             this.textElement_.style.display = 'none';
-            this.thumbnail = Blockly.utils.createSvgElement('g', {'aria-label': 'Edit NeoPixel pattern'}, this.fieldGroup_);
+            this.thumbnail = Blockly.utils.createSvgElement('g', {'aria-label': 'Edit ' + title}, this.fieldGroup_);
             this.render_();
         }
 
@@ -195,7 +198,7 @@ export function createPatternField(Blockly) {
             const focus = buildEditor(dropdown.getContentDiv(), decodePattern(this.getValue()), value => {
                 this.setValue(value);
                 dropdown.hideWithoutAnimation();
-            }, () => dropdown.hideWithoutAnimation());
+            }, () => dropdown.hideWithoutAnimation(), fixedSize, title);
             dropdown.setColour('#f9f7ff', '#b0a3d4');
             dropdown.setCategory(this.sourceBlock_.getCategory());
             dropdown.showPositionedByBlock(this, this.sourceBlock_);
