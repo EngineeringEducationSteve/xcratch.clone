@@ -57,7 +57,7 @@ function setup(context, product = 0) {
             stream.push(packet, bytes => {
                 outgoing.push([...bytes]);
                 if (bytes[0] === 0) {
-                    emitMessage([1, 1, 0, 0, 0, 3, 6, 0, 0, 20, 0, 0, 2, 20, 0, product, 0]);
+                    emitMessage([1, 1, 0, 0, 0, 1, 6, 0, 0, 20, 0, 0, 2, 20, 0, product, 0]);
                 } else if (bytes[0] === 40) {
                     emitMessage([41, 0]);
                 } else if (bytes[0] === 30) {
@@ -150,4 +150,90 @@ test('Prime rejects a different LEGO product sharing the same BLE service', asyn
     assert.match((await error).message, /SPIKE Prime hub/);
     assert.equal(extension.isConnected(), false);
     assert.deepEqual(outgoing, [[0]]);
+});
+
+
+test('USB retries a lost startup request, reads fragmented telemetry, and stops motors on disconnect', async context => {
+    const outgoing = [];
+    const runtime = new Runtime();
+    const extension = new Prime(runtime);
+    const stream = new PrimeMessageStream();
+    let input;
+    let identificationAttempts = 0;
+    let bridgeStarted = false;
+    let closed = false;
+    const deliver = (...messages) => {
+        const bytes = Uint8Array.from(messages.flatMap(message => [...encodePrimeMessage(message)]));
+        input.enqueue(bytes.slice(0, 2));
+        input.enqueue(bytes.slice(2));
+    };
+    const port = {
+        async open(options) {
+            assert.deepEqual(options, {baudRate: 115200});
+            this.readable = new ReadableStream({start(controller) { input = controller; }});
+            this.writable = new WritableStream({
+                write(packet) {
+                    assert.notEqual(packet[0], 1);
+                    stream.push(packet, bytes => {
+                        outgoing.push([...bytes]);
+                        if (bytes[0] === 0 && ++identificationAttempts === 2) {
+                            deliver([1, 1, 0, 0, 0, 1, 6, 0, 0, 20, 0, 0, 2, 20, 0, 0, 0]);
+                        } else if (bytes[0] === 40) {
+                            deliver([41, 0], [60, 2, 0, 0, 91]);
+                        } else if (bytes[0] === 30) {
+                            bridgeStarted = true;
+                            deliver([31, 0]);
+                        } else if (bytes[0] === 50 && bridgeStarted) {
+                            deliver([50, 5, 0, 70, 83, 80, 49, 1]);
+                        }
+                    });
+                }
+            });
+        },
+        async setSignals(signals) { assert.deepEqual(signals, {dataTerminalReady: true}); },
+        async close() {
+            assert.equal(this.readable.locked, false);
+            assert.equal(this.writable.locked, false);
+            closed = true;
+        }
+    };
+    context.mock.getter(globalThis, 'navigator', () => ({
+        serial: {async requestPort(options) {
+            assert.deepEqual(options, {filters: [{usbVendorId: 0x0694, usbProductId: 0x0009}]});
+            return port;
+        }}
+    }));
+    context.after(() => extension.disconnect());
+
+    const chosen = new Promise(resolve => runtime.once('PERIPHERAL_LIST_UPDATE', resolve));
+    extension.scan({method: 'usb'});
+    const list = await chosen;
+    await extension.connect(Object.values(list)[0].peripheralId);
+    assert.equal(extension.isConnected(), true);
+    assert.equal(identificationAttempts, 2);
+    assert.deepEqual(outgoing.slice(0, 3), [[0], [0], [40, 100, 0]]);
+    assert.equal(extension.battery(), 91);
+    await extension.startBridge({SLOT: 7});
+    await extension.sendMotorState(extension.session);
+    assert.equal(extension.bridgeReady(), true);
+    await extension.runMotor({PORT: 'A', SPEED: 25});
+    assert.equal(outgoing.at(-1)[7], 125);
+    await extension.disconnect();
+    assert.deepEqual(outgoing.at(-1).slice(-6), Array(6).fill(100));
+    assert.equal(extension.isConnected(), false);
+    assert.equal(closed, true);
+});
+
+test('USB chooser cancellation leaves the extension ready to retry', async context => {
+    const runtime = new Runtime();
+    const extension = new Prime(runtime);
+    context.mock.getter(globalThis, 'navigator', () => ({
+        serial: {async requestPort() { throw new DOMException('Cancelled', 'NotFoundError'); }}
+    }));
+    for (let i = 0; i < 2; i++) {
+        const cancelled = new Promise(resolve => runtime.once('PERIPHERAL_SCAN_TIMEOUT', resolve));
+        extension.scan({method: 'usb'});
+        await cancelled;
+        assert.equal(extension.isConnected(), false);
+    }
 });

@@ -97,7 +97,10 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "829d39b80d63e027a32a75792ebbfda9"
   }, {
     "url": "../extensions/spikeprime.js",
-    "revision": "d9cde126ff7ccad42e1d66c52a430626"
+    "revision": "92cd140de279389a82b45d5bf15f8ae9"
+  }, {
+    "url": "../extensions/spikeprime-web-serial.js",
+    "revision": "e987fe6b5389dabb09708713b3209eb3"
   }, {
     "url": "../extensions/spikeprime-protocol.js",
     "revision": "afc00a8c5cd837cba9f444f538e7850a"
@@ -226,7 +229,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "b28772d6bef7603f092fb14d88828dc8"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js",
-    "revision": "563eb6cb6ac190dd51feadb9dc29b6b2"
+    "revision": "a26e06bbfb3e4669afbd4f5d8b6d5a13"
   }, {
     "url": "chunks/src_containers_gui_jsx-src_lib_app-state-hoc_jsx-src_lib_hash-parser-hoc_jsx.c68668c9b1a3ee55415b.js.map",
     "revision": "707118acb2c63ea3b0018b00e8aa9566"

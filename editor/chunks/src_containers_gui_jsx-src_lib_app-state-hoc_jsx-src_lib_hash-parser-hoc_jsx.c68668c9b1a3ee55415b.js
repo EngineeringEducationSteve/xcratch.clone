@@ -1779,9 +1779,13 @@ const AutoScanningStep = props => {
     total: 3
   }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement(_box_box_jsx__WEBPACK_IMPORTED_MODULE_5__["default"], {
     className: classnames__WEBPACK_IMPORTED_MODULE_3___default()((_connection_modal_css__WEBPACK_IMPORTED_MODULE_13___default().bottomAreaItem), (_connection_modal_css__WEBPACK_IMPORTED_MODULE_13___default().buttonRow))
-  }, props.phase === PHASES.prescan && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement("button", {
+  }, props.phase === PHASES.prescan && props.connectionMethods?.map(method => /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement("button", {
+    key: method.id,
     className: (_connection_modal_css__WEBPACK_IMPORTED_MODULE_13___default().connectionButton),
-    onClick: props.onStartScan
+    onClick: () => props.onStartScan(method.id)
+  }, method.label)), props.phase === PHASES.prescan && !props.connectionMethods?.length && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement("button", {
+    className: (_connection_modal_css__WEBPACK_IMPORTED_MODULE_13___default().connectionButton),
+    onClick: () => props.onStartScan()
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1__.createElement(react_intl__WEBPACK_IMPORTED_MODULE_0__.FormattedMessage, {
     defaultMessage: "Start Searching",
     id: "gui.connection.auto-scanning.start-search"
@@ -1823,6 +1827,7 @@ AutoScanningStep.propTypes = {
   prescanMessage: (prop_types__WEBPACK_IMPORTED_MODULE_14___default().string),
   cardColor: (prop_types__WEBPACK_IMPORTED_MODULE_14___default().string),
   connectionCardColors: prop_types__WEBPACK_IMPORTED_MODULE_14___default().arrayOf(prop_types__WEBPACK_IMPORTED_MODULE_14___default().string),
+  connectionMethods: prop_types__WEBPACK_IMPORTED_MODULE_14___default().arrayOf(prop_types__WEBPACK_IMPORTED_MODULE_14___default().shape({id: prop_types__WEBPACK_IMPORTED_MODULE_14___default().string.isRequired, label: prop_types__WEBPACK_IMPORTED_MODULE_14___default().string.isRequired})),
   onCardColorChange: (prop_types__WEBPACK_IMPORTED_MODULE_14___default().func),
   connectionTipIconURL: (prop_types__WEBPACK_IMPORTED_MODULE_14___default().string),
   onRefresh: (prop_types__WEBPACK_IMPORTED_MODULE_14___default().func),
@@ -11505,9 +11510,9 @@ class AutoScanningStep extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
     });
     this.unbindPeripheralUpdates();
   }
-  handleStartScan() {
+  handleStartScan(method) {
     this.bindPeripheralUpdates();
-    this.props.vm.scanForPeripheral(this.props.extensionId, {cardColor: this.state.cardColor});
+    this.props.vm.scanForPeripheral(this.props.extensionId, {cardColor: this.state.cardColor, method});
     this.setState({
       phase: _components_connection_modal_auto_scanning_step_jsx__WEBPACK_IMPORTED_MODULE_2__.PHASES.pressbutton
     });
@@ -11517,6 +11522,7 @@ class AutoScanningStep extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
       cardColor: this.state.cardColor,
       prescanMessage: this.props.prescanMessage,
       connectionCardColors: this.props.connectionCardColors,
+      connectionMethods: this.props.connectionMethods,
       connectionTipIconURL: this.props.connectionTipIconURL,
       onCardColorChange: event => this.setState({cardColor: event.target.value}),
       phase: this.state.phase,
@@ -11530,6 +11536,7 @@ class AutoScanningStep extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
 AutoScanningStep.propTypes = {
   prescanMessage: (prop_types__WEBPACK_IMPORTED_MODULE_4___default().string),
   connectionCardColors: prop_types__WEBPACK_IMPORTED_MODULE_4___default().arrayOf(prop_types__WEBPACK_IMPORTED_MODULE_4___default().string),
+  connectionMethods: prop_types__WEBPACK_IMPORTED_MODULE_4___default().arrayOf(prop_types__WEBPACK_IMPORTED_MODULE_4___default().shape({id: prop_types__WEBPACK_IMPORTED_MODULE_4___default().string.isRequired, label: prop_types__WEBPACK_IMPORTED_MODULE_4___default().string.isRequired})),
   connectionTipIconURL: (prop_types__WEBPACK_IMPORTED_MODULE_4___default().string),
   extensionId: (prop_types__WEBPACK_IMPORTED_MODULE_4___default().string).isRequired,
   onConnecting: (prop_types__WEBPACK_IMPORTED_MODULE_4___default().func).isRequired,
@@ -12905,6 +12912,7 @@ class ConnectionModal extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
       connectionTipIconURL: ev3Serial ? this.state.extension?.connectionIconURL : this.state.extension?.connectionTipIconURL,
       prescanMessage: ev3Serial ? 'Pair your EV3 in your computer’s Bluetooth settings first. Then choose the EV3 serial port.' : this.state.extension?.prescanMessage,
       connectionCardColors: this.state.extension?.connectionCardColors,
+      connectionMethods: this.state.extension?.connectionMethods,
       extensionId: this.props.extensionId,
       errorMessage: this.state.errorMessage,
       name: this.state.extension && this.state.extension.name,
