@@ -63,6 +63,10 @@ const recordLengths = new Map([[0, 2], [1, 21], [2, 26], [10, 12], [11, 4], [12,
 const colors = ['black', 'magenta', 'purple', 'blue', 'azure', 'turquoise',
     'green', 'yellow', 'orange', 'red', 'white'];
 
+export function primeColorName(color) {
+    return colors[color] ?? 'none';
+}
+
 export function decodePrimeTelemetry(data) {
     if (data.byteLength < 3) return null;
     const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
@@ -84,7 +88,7 @@ export function decodePrimeTelemetry(data) {
         if (port < 6) {
             if (type === 10) readings.motors[port] = view.getInt32(offset + 8, true);
             if (type === 11) readings.forces[port] = {value: data[offset + 2], pressed: data[offset + 3] === 1};
-            if (type === 12) readings.colors[port] = colors[data[offset + 2]] ?? 'none';
+            if (type === 12) readings.colors[port] = primeColorName(data[offset + 2]);
             if (type === 13) readings.distances[port] = view.getInt16(offset + 2, true);
         }
         offset += length;

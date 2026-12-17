@@ -1,5 +1,6 @@
 import {LegoWebBluetooth} from './lego-web-bluetooth.js';
 import {SpikePrimeWebSerial} from './spikeprime-web-serial.js';
+import {SpikePrimePythonConsole} from './spikeprime-python-console.js';
 import {decodePrimeTelemetry, encodePrimeMessage, PrimeMessageStream} from './spikeprime-protocol.js';
 
 const extensionId = 'spikeprime';
@@ -10,12 +11,14 @@ const tx = '0000fd02-0002-1000-8000-00805f9b34fb';
 const artwork = new URL('./artwork/spikeprime.png', import.meta.url).href;
 const bridgeSignature = [70, 83, 80, 49]; // FSP1
 const responseTimeouts = {
-    1: 'The SPIKE Prime hub did not answer. Close the LEGO SPIKE app, then try again. If Bluetooth still fails, choose Connect with USB.',
+    1: 'The SPIKE Prime hub did not answer the identification request. Close any other app using the hub and try again.',
     41: 'The SPIKE Prime hub identified itself but did not acknowledge the sensor request.',
     31: 'The SPIKE Prime hub did not acknowledge the request to start the motor bridge.'
 };
 const heartbeatMs = 350;
 const motorTimeoutMs = 1200;
+const bridgeStartupMs = 5000;
+const identificationRetryMs = 300;
 const ports = [...'ABCDEF'];
 const port = {type: 'string', menu: 'ports', defaultValue: 'A'};
 const number = defaultValue => ({type: 'number', defaultValue});
@@ -31,13 +34,14 @@ export const entry = {
     connectionTipIconURL: artwork,
     browserConnection: true,
     connectionMethods: [
+        {id: 'python-console', label: 'Connect with USB (CodeBuilder)'},
         {id: 'usb', label: 'Connect with USB'},
         {id: 'bluetooth', label: 'Connect with Bluetooth'}
     ],
     launchPeripheralConnectionFlow: true,
     useAutoScan: true,
     featured: true,
-    prescanMessage: 'Connect your powered-on SPIKE Prime hub with a USB data cable, or press its Bluetooth button to pair wirelessly.',
+    prescanMessage: 'Connect a USB data cable or press the hub’s Bluetooth button. USB (CodeBuilder) stops the current program and starts a temporary FabScratch program.',
     connectingMessage: 'Checking the SPIKE Prime hub…',
     helpLink: new URL('../editor/extensions.html#spike-prime', import.meta.url).href
 };
@@ -81,7 +85,8 @@ export class blockClass {
 
     scan({method = 'bluetooth'} = {}) {
         if (this.session) void this.disconnect();
-        const usb = method === 'usb';
+        const pythonConsole = method === 'python-console';
+        const usb = method === 'usb' || pythonConsole;
         const supported = usb ? typeof globalThis.navigator?.serial?.requestPort === 'function' :
             LegoWebBluetooth.isSupported();
         if (!supported) {
@@ -94,21 +99,44 @@ export class blockClass {
 
         const session = {usb, stream: new PrimeMessageStream(), motors: new Int8Array(6), readings: {}};
         this.session = session;
+        if (pythonConsole) {
+            session.console = new SpikePrimePythonConsole(bytes => session.transport.write(bytes), readings => {
+                session.readings = readings;
+                session.bridgeSeen = Date.now();
+            });
+        }
         const onConnect = () => this.initialize(session);
         const reset = () => this.reset(session);
         session.transport = usb ?
             new SpikePrimeWebSerial(this.runtime, extensionId, this.closing, onConnect,
-                bytes => this.receiveBytes(session, bytes), reset) :
-            new LegoWebBluetooth(this.runtime, extensionId, {filters: [{services: [service]}]}, onConnect, reset);
+                bytes => this.receiveBytes(session, bytes), reset, () => {
+                    if (session.console) session.console.resetInput();
+                    else session.stream = new PrimeMessageStream();
+                }, pythonConsole) :
+            new LegoWebBluetooth(this.runtime, extensionId, {
+                filters: [{services: [service]}],
+                onError: error => console.warn('SPIKE Prime Bluetooth:', error.message || error.type)
+            }, onConnect, reset);
     }
 
     connect(id) { return this.session?.transport.connectPeripheral(id); }
 
     receiveBytes(session, bytes) {
-        if (this.session === session) session.stream.push(bytes, data => this.receive(session, data));
+        if (this.session !== session) return;
+        if (session.console) session.console.receive(bytes);
+        else session.stream.push(bytes, data => this.receive(session, data));
     }
 
     async initialize(session) {
+        if (session.console) {
+            await session.console.start();
+            if (this.session !== session || !session.transport.isConnected()) return;
+            session.ready = true;
+            session.heartbeat = setInterval(() => {
+                if (!session.sending && session.motors.some(Boolean)) void this.sendMotorState(session);
+            }, heartbeatMs);
+            return;
+        }
         if (!session.usb) {
             await session.transport.startNotifications(service, tx, message => {
                 const bytes = Uint8Array.from(atob(message), character => character.charCodeAt(0));
@@ -117,16 +145,20 @@ export class blockClass {
         }
         const info = await this.request(session, [0], 1);
         if (info.length < 17) throw new Error(`SPIKE Prime sent an incomplete identification reply (${info.length} bytes).`);
-        const product = new DataView(info.buffer, info.byteOffset, info.byteLength).getUint16(15, true);
+        const details = new DataView(info.buffer, info.byteOffset, info.byteLength);
+        const product = details.getUint16(15, true);
         if (product !== 0) throw new Error(`Select a SPIKE Prime hub. The selected hub reported LEGO product ${product}.`);
-        const response = await this.request(session, [40, 100, 0], 41);
-        if (response[1] !== 0) throw new Error('The SPIKE Prime hub declined sensor updates.');
+        const maxPacket = details.getUint16(9, true);
+        session.packetSize = session.usb ? maxPacket : Math.min(20, maxPacket || 20);
+        try {
+            const response = await this.request(session, [40, 100, 0], 41);
+            if (response[1] !== 0) throw new Error('The SPIKE Prime hub declined sensor updates.');
+        } catch (error) {
+            if (this.session !== session || !session.transport.isConnected()) throw error;
+            console.warn('SPIKE Prime sensor setup:', error.message);
+        }
         if (this.session !== session || !session.transport.isConnected()) return;
         session.ready = true;
-        session.heartbeat = setInterval(() => {
-            if (!session.sending) void this.sendMotorState(session);
-        }, heartbeatMs);
-        void this.sendMotorState(session);
     }
 
     request(session, bytes, expected) {
@@ -144,22 +176,42 @@ export class blockClass {
             const timeout = setTimeout(finish, 4000);
             session.pending = {expected, finish};
             let writing = false;
+            let attempts = 0;
             const send = async () => {
-                if (writing) return;
+                if (writing || session.pending?.finish !== finish) return;
                 writing = true;
-                const written = await this.write(session, bytes);
-                writing = false;
-                if (!written && session.pending?.finish === finish) finish();
+                // Start with the standard frame. Retry using the priority marker on BLE if needed.
+                if (!session.usb && expected === 1) session.priority = attempts >= 2;
+                attempts++;
+                try {
+                    const written = await this.write(session, bytes);
+                    if (!written && session.pending?.finish === finish) finish();
+                } finally {
+                    writing = false;
+                }
             };
-            // A USB hub may discard the first request while its serial port settles.
-            const retry = session.usb && expected === 1 ? setInterval(send, 300) : null;
+            const retry = expected === 1 ? setInterval(send, identificationRetryMs) : null;
             void send();
         });
     }
 
     write(session, bytes) {
-        const packet = encodePrimeMessage(bytes, {priority: !session.usb});
-        return session.usb ? session.transport.write(packet) : session.transport.write(service, rx, packet);
+        const frame = encodePrimeMessage(bytes, {priority: session.priority});
+        const packetSize = session.packetSize || frame.length;
+        const transmit = async () => {
+            for (let offset = 0; offset < frame.length; offset += packetSize) {
+                const packet = frame.subarray(offset, offset + packetSize);
+                if (offset > 0) await new Promise(resolve => setTimeout(resolve, session.usb ? 25 : 5));
+                const written = session.usb ? await session.transport.write(packet) :
+                    await session.transport.write(service, rx, packet);
+                if (!written) return false;
+            }
+            return true;
+        };
+        // Send each complete frame before starting another, including fragmented frames.
+        const writing = (session.writes ?? Promise.resolve()).then(transmit);
+        session.writes = writing.catch(() => false);
+        return session.writes;
     }
 
     receive(session, bytes) {
@@ -169,14 +221,15 @@ export class blockClass {
             const readings = decodePrimeTelemetry(bytes);
             if (readings) session.readings = {...session.readings, ...readings};
         }
-        if (bytes[0] === 50 && bytes.length === 8 && bytes[1] === 5 && bytes[2] === 0 &&
+        if (session.heartbeat && bytes[0] === 50 && bytes.length === 8 && bytes[1] === 5 && bytes[2] === 0 &&
             bridgeSignature.every((byte, i) => bytes[3 + i] === byte) && bytes[7] === 1) {
             session.bridgeSeen = Date.now();
         }
     }
 
     reset(session) {
-        clearInterval(session.heartbeat);
+        this.endBridge(session);
+        session.console?.cancel();
         if (session.usb && session.transport.closing) this.closing = session.transport.closing;
         session.ready = false;
         session.pending?.finish();
@@ -188,7 +241,9 @@ export class blockClass {
         if (!session) return this.closing;
         const stop = this.stopAllMotors();
         this.reset(session);
-        this.closing = Promise.resolve(stop).finally(() => session.transport.disconnect());
+        this.closing = Promise.resolve(stop)
+            .then(() => session.console?.stop())
+            .finally(() => session.transport.disconnect());
         return this.closing;
     }
 
@@ -197,16 +252,29 @@ export class blockClass {
     async startBridge({SLOT}) {
         const slot = Number(SLOT);
         const session = this.session;
-        if (!this.isConnected() || session.pending || !Number.isInteger(slot) || slot < 0 || slot > 19) return;
+        if (!this.isConnected() || session.console || session.pending || !Number.isInteger(slot) || slot < 0 || slot > 19) return;
         const stopped = this.stopAllMotors();
         if (stopped) await stopped;
         if (this.session !== session || session.pending) return;
-        session.bridgeSeen = undefined;
+        this.endBridge(session);
         try {
-            await this.request(session, [30, 0, slot], 31);
+            const response = await this.request(session, [30, 0, slot], 31);
+            if (response[1] !== 0 || this.session !== session || !this.isConnected()) return;
+            session.bridgeStarted = Date.now();
+            session.heartbeat = setInterval(() => {
+                if (!session.sending) void this.sendMotorState(session);
+            }, heartbeatMs);
+            await this.sendMotorState(session);
         } catch {
             // The readiness reporter stays false if the hub does not start the bridge.
         }
+    }
+
+    endBridge(session) {
+        clearInterval(session.heartbeat);
+        session.heartbeat = null;
+        session.bridgeSeen = undefined;
+        session.motors.fill(0);
     }
 
     bridgeReady() {
@@ -214,12 +282,19 @@ export class blockClass {
     }
 
     sendMotorState(session) {
-        if (!session.ready || !session.transport.isConnected()) return;
+        if (!session.ready || !session.heartbeat || !session.transport.isConnected()) return;
         const now = Date.now();
-        if (now - (session.bridgeSeen ?? -Infinity) >= motorTimeoutMs) session.motors.fill(0);
+        const expired = session.bridgeSeen === undefined ?
+            now - session.bridgeStarted >= bridgeStartupMs : now - session.bridgeSeen >= motorTimeoutMs;
+        if (expired) {
+            if (session.console) session.motors.fill(0);
+            else this.endBridge(session);
+            return;
+        }
         // FSP1 plus six signed percentages shifted into the range 0–200.
         const message = [50, 10, 0, ...bridgeSignature, ...Array.from(session.motors, speed => speed + 100)];
-        const sending = this.write(session, message).finally(() => {
+        const writing = session.console ? session.console.sendMotors(session.motors) : this.write(session, message);
+        const sending = writing.finally(() => {
             if (session.sending === sending) session.sending = null;
         });
         session.sending = sending;

@@ -82,7 +82,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "0d63e7a277086bc477502080744a640b"
   }, {
     "url": "../extensions/lego-web-bluetooth.js",
-    "revision": "1b0817c183d79753818ffe7f943d51aa"
+    "revision": "9b21f567da4d4083aef97d02b43b10ef"
   }, {
     "url": "../extensions/sound-pitch.js",
     "revision": "3c916e63faa9d14df0a8316ec401d89f"
@@ -118,13 +118,16 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "829d39b80d63e027a32a75792ebbfda9"
   }, {
     "url": "../extensions/spikeprime.js",
-    "revision": "92cd140de279389a82b45d5bf15f8ae9"
+    "revision": "be7df4ae96bc5fd67281e33e770265ac"
   }, {
     "url": "../extensions/spikeprime-web-serial.js",
-    "revision": "e987fe6b5389dabb09708713b3209eb3"
+    "revision": "6355dcfd97f23a389d874c3f5d56505a"
+  }, {
+    "url": "../extensions/spikeprime-python-console.js",
+    "revision": "cdcac59147336d460edfd2b42981b63a"
   }, {
     "url": "../extensions/spikeprime-protocol.js",
-    "revision": "afc00a8c5cd837cba9f444f538e7850a"
+    "revision": "fae3452277997423d5f8ab5fb82f6133"
   }, {
     "url": "../extensions/artwork/spikeprime.png",
     "revision": "100521019220602230c2859723ba312c"

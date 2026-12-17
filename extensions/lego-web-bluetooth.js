@@ -8,6 +8,7 @@ export class LegoWebBluetooth {
         this.runtime = runtime;
         this.extensionId = extensionId;
         this.onConnect = onConnect;
+        this.onError = options.onError;
         this.reset = reset;
         this.active = true;
         this.device = null;
@@ -157,6 +158,7 @@ export class LegoWebBluetooth {
     }
 
     reportError(event, error) {
+        this.onError?.(error);
         this.runtime.emit(event, {
             message: error.message || 'Scratch lost connection to',
             extensionId: this.extensionId

@@ -35,7 +35,7 @@ class Runtime extends EventEmitter {
     }
 }
 
-function setup(context, product = 0) {
+function setup(context, product = 0, {needsPriority = false, packetSize = 20} = {}) {
     const notify = Object.assign(new EventTarget(), {
         async startNotifications() {}
     });
@@ -48,16 +48,18 @@ function setup(context, product = 0) {
         }
     };
     const outgoing = [];
+    const writePackets = [];
     const stream = new PrimeMessageStream();
     const writer = {
         properties: {writeWithoutResponse: true},
         async writeValueWithoutResponse(packet) {
+            writePackets.push([...packet]);
             // A hub that starts unsynchronized ignores requests without a frame-start marker.
-            if (packet[0] !== 1) return;
+            if (needsPriority && packet[0] !== 1) return;
             stream.push(packet, bytes => {
                 outgoing.push([...bytes]);
                 if (bytes[0] === 0) {
-                    emitMessage([1, 1, 0, 0, 0, 1, 6, 0, 0, 20, 0, 0, 2, 20, 0, product, 0]);
+                    emitMessage([1, 1, 0, 0, 0, 1, 6, 0, 0, packetSize, 0, 0, 2, 20, 0, product, 0]);
                 } else if (bytes[0] === 40) {
                     emitMessage([41, 0]);
                 } else if (bytes[0] === 30) {
@@ -98,14 +100,15 @@ function setup(context, product = 0) {
         await extension.connect(device.id);
     };
     context.after(() => extension.disconnect());
-    return {extension, outgoing, runtime, connect, emitMessage};
+    return {extension, outgoing, runtime, connect, emitMessage, writePackets};
 }
 
 test('Prime negotiates the stock hub and decodes readings from ports A–F', async context => {
     const {extension, outgoing, connect, emitMessage} = setup(context);
     await connect();
     assert.equal(extension.isConnected(), true);
-    assert.deepEqual(outgoing.slice(0, 2), [[0], [40, 100, 0]]);
+    await extension.sendMotorState(extension.session);
+    assert.deepEqual(outgoing, [[0], [40, 100, 0]]);
     const payload = [
         0, 73,
         1, 0, 0, 255, 255, 55, 0, 234, 255, ...new Uint8Array(12),
@@ -126,6 +129,23 @@ test('Prime negotiates the stock hub and decodes readings from ports A–F', asy
     assert.equal(extension.distance({PORT: 'C'}), -1);
     await extension.disconnect();
     assert.equal(extension.battery(), 0);
+});
+
+test('Prime tries standard BLE framing before retrying with priority framing', async context => {
+    const {extension, connect, writePackets} = setup(context, 0, {needsPriority: true});
+    await connect();
+    assert.equal(extension.isConnected(), true);
+    assert.deepEqual(writePackets.slice(0, 3), [[0, 0, 2], [0, 0, 2], [1, 0, 0, 2]]);
+});
+
+test('Prime sends BLE frames in the packet size advertised by the hub', async context => {
+    const {extension, connect, outgoing, writePackets} = setup(context, 0, {packetSize: 8});
+    await connect();
+    await extension.startBridge({SLOT: 2});
+    assert.equal(extension.bridgeReady(), true);
+    assert.equal(outgoing.at(-1)[0], 50);
+    assert.equal(writePackets.at(-2).length, 8);
+    assert(writePackets.at(-1).length <= 8);
 });
 
 test('Prime can start the bridge, drive signed speeds, and stop all motors', async context => {
@@ -153,7 +173,7 @@ test('Prime rejects a different LEGO product sharing the same BLE service', asyn
 });
 
 
-test('USB retries a lost startup request, reads fragmented telemetry, and stops motors on disconnect', async context => {
+test('USB retries startup, recovers a replaced input stream and stops motors on disconnect', async context => {
     const outgoing = [];
     const runtime = new Runtime();
     const extension = new Prime(runtime);
@@ -211,8 +231,24 @@ test('USB retries a lost startup request, reads fragmented telemetry, and stops 
     await extension.connect(Object.values(list)[0].peripheralId);
     assert.equal(extension.isConnected(), true);
     assert.equal(identificationAttempts, 2);
-    assert.deepEqual(outgoing.slice(0, 3), [[0], [0], [40, 100, 0]]);
+    await extension.sendMotorState(extension.session);
+    assert.deepEqual(outgoing, [[0], [0], [40, 100, 0]]);
     assert.equal(extension.battery(), 91);
+    input.enqueue(encodePrimeMessage([60, 2, 0, 0, 21]).slice(0, -1));
+    await new Promise(resolve => setImmediate(resolve));
+    const previousInput = input;
+    const recovered = new Promise(resolve => {
+        port.readable = new ReadableStream({start(controller) { input = controller; }, pull: resolve});
+    });
+    const lost = [];
+    runtime.on('PERIPHERAL_CONNECTION_LOST_ERROR', error => lost.push(error));
+    previousInput.error(new DOMException('Input buffer overrun', 'BufferOverrunError'));
+    await recovered;
+    deliver([60, 2, 0, 0, 84]);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(extension.battery(), 84);
+    assert.equal(extension.isConnected(), true);
+    assert.deepEqual(lost, []);
     await extension.startBridge({SLOT: 7});
     await extension.sendMotorState(extension.session);
     assert.equal(extension.bridgeReady(), true);
@@ -236,4 +272,63 @@ test('USB chooser cancellation leaves the extension ready to retry', async conte
         await cancelled;
         assert.equal(extension.isConnected(), false);
     }
+});
+
+test('CodeBuilder USB mode starts an in-memory console program and uses existing sensor and motor blocks', async context => {
+    const runtime = new Runtime();
+    const extension = new Prime(runtime);
+    const writes = [];
+    let controller;
+    let closed = false;
+    const port = {
+        async open(options) {
+            assert.deepEqual(options, {baudRate: 115200});
+            this.readable = new ReadableStream({start(input) { controller = input; }});
+            this.writable = new WritableStream({write(bytes) {
+                const text = new TextDecoder().decode(bytes);
+                writes.push(text);
+                if (text === '\x04') {
+                    const encoder = new TextEncoder();
+                    const firstPort = [360, 9, 320, 55, 1];
+                    const otherPorts = Array.from({length: 5}, () => [0, -1, -1, 0, 0]).flat();
+                    controller.enqueue(encoder.encode('raw REPL; CTRL-B to exit\r\n>OK@@FS'));
+                    controller.enqueue(encoder.encode('P1:' + [78, 1.2, -3, 9, ...firstPort, ...otherPorts].join(',') + '\r\n'));
+                }
+            }});
+        },
+        async setSignals() { assert.fail('CodeBuilder opens its serial port without setting modem signals'); },
+        async close() {
+            assert.equal(this.readable.locked, false);
+            assert.equal(this.writable.locked, false);
+            closed = true;
+        }
+    };
+    context.mock.getter(globalThis, 'navigator', () => ({
+        serial: {async requestPort(options) {
+            assert.deepEqual(options, {filters: [{usbVendorId: 0x0694}]});
+            return port;
+        }}
+    }));
+    context.after(() => extension.disconnect());
+    const chosen = new Promise(resolve => runtime.once('PERIPHERAL_LIST_UPDATE', resolve));
+    extension.scan({method: 'python-console'});
+    await extension.connect(Object.values(await chosen)[0].peripheralId);
+    assert.deepEqual(writes.slice(0, 3), ['\x03', '\x03', '\x01']);
+    assert.match(writes[3], /select\.select/);
+    assert.equal(writes[4], '\x04');
+    assert.equal(extension.bridgeReady(), true);
+    assert.equal(extension.battery(), 78);
+    assert.equal(extension.orientation({AXIS: 'pitch'}), -3);
+    assert.equal(extension.motorPosition({PORT: 'A'}), 360);
+    assert.equal(extension.color({PORT: 'A'}), 'red');
+    assert.equal(extension.distance({PORT: 'A'}), 320);
+    assert.equal(extension.force({PORT: 'A'}), 55);
+    assert.equal(extension.pressed({PORT: 'A'}), true);
+    await extension.startBridge({SLOT: 7});
+    assert.equal(writes.length, 5);
+    await extension.runMotor({PORT: 'A', SPEED: -25});
+    assert.equal(writes.at(-1), 'M,-25,0,0,0,0,0\n');
+    await extension.disconnect();
+    assert.deepEqual(writes.slice(-2), ['M,0,0,0,0,0,0\n', '\x03\x02']);
+    assert.equal(closed, true);
 });
