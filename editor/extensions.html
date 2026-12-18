@@ -32,11 +32,16 @@
     <p>Plug the original WeDo hub into USB and open FabScratch over HTTPS in desktop Chrome or Edge. Choose <strong>Add Extension → LEGO Education WeDo 1.0</strong>, click <strong>Start Searching</strong>, and select the hub in the browser’s USB device picker.</p>
     <p>Control motors on port A, port B, or both. Read distance on a 0–100 scale and tilt as a direction or a number. Sensor blocks can look on a specific port or automatically use the first port with the matching sensor. The red stop button stops both motors.</p>
 
+    <h2 id="wedo2">LEGO Education WeDo 2.0</h2>
+    <p>Plug a WeDo 2.0 motor into each hub port to use <strong>all motors</strong>. The kit includes one motor, so running two together requires a second motor.</p>
+
     <h2 id="spike-prime">LEGO SPIKE Prime</h2>
     <p>Use a SPIKE Prime hub with firmware from the LEGO SPIKE app 3. Open FabScratch over HTTPS in desktop Chrome or Edge. Turn on the hub, attach a USB data cable, and close the LEGO SPIKE app so it releases the port. Choose <strong>Add Extension → LEGO SPIKE Prime → Connect with USB</strong> and select the hub’s serial port.</p>
     <p>If the USB connection drops or your hub works over USB in CodeBuilder, choose <strong>Connect with USB (CodeBuilder)</strong>. It uses the hub’s Python console, stops any program currently running, and loads a temporary program for sensors and motors. It keeps saved programs in their slots. <strong>Prime motor bridge ready?</strong> becomes true when the hub starts sending readings.</p>
     <p>For wireless use, press the hub’s Bluetooth button and choose <strong>Connect with Bluetooth</strong>. Color, distance, force, motor position, hub orientation, and battery blocks are available over either connection.</p>
     <p>For motor control over Bluetooth or standard USB, paste the <a href="../docs/spike-prime-bridge.py" download>FabScratch motor bridge</a> into a Python project in the LEGO SPIKE app and download it to a free hub slot. Close the SPIKE app before reconnecting in FabScratch. Run <strong>start Prime motor bridge in hub slot</strong> with the number shown in the LEGO SPIKE app (1–20). This block waits for the bridge to answer before continuing. If it fails, read <strong>Prime motor bridge status</strong>. Older saved projects use slots 0–19 in the original block. Positive and negative speeds run in opposite directions. The Scratch stop button stops the motors, and the hub bridge stops them if the connection drops.</p>
+
+    <p>Use the Prime matrix blocks to set individual pixels, fill the 5 × 5 display, or clear it. The power-button light block selects a built-in hub color. These blocks need the updated bridge for Bluetooth or standard USB. USB (CodeBuilder) uses its temporary program.</p>
 
     <h2 id="cs-ai">LEGO Education Computer Science &amp; AI</h2>
     <p>Connect each device using its own card in <strong>Add Extension</strong>: Single Motor A, B, or C, Double Motor, Color Sensor, or Controller. Before you click <strong>Start Searching</strong>, choose the color of the card assigned to the device. Leave it on <strong>Any color</strong> if the device has no assigned card or you don’t know its color. You can use these devices together in one project.</p>

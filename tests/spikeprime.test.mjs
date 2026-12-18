@@ -173,11 +173,20 @@ test('Prime translates the displayed slot and waits for a console acknowledgemen
     assert(outgoing.some(message => message.join(',') === '30,0,0'));
     assert.equal(started, false);
     assert.equal(extension.bridgeReady(), false);
-    emitMessage([33, ...new TextEncoder().encode('@@FSP1:READY\r\n@@FSP1:ACK\r\n')]);
+    emitMessage([33, ...new TextEncoder().encode('@@FSP1:READY\r\n@@FSP1:LIGHTS\r\n@@FSP1:ACK\r\n')]);
     await start;
     assert.equal(extension.bridgeStatus(), 'Ready');
     await extension.runMotor({PORT: 'A', SPEED: -50});
     assert.equal(new TextDecoder().decode(Uint8Array.from(outgoing.at(-1).slice(3))), 'FSP1,-50,0,0,0,0,0');
+    await extension.setHubPixel({X: 5, Y: 2, BRIGHTNESS: 140});
+    await extension.fillHubMatrix({BRIGHTNESS: 40});
+    await extension.clearHubMatrix();
+    await extension.setHubPowerLight({COLOR: 'blue'});
+    assert.deepEqual(outgoing.slice(-4).map(frame => {
+        assert.equal(frame[0], 50);
+        assert.equal(frame[1], frame.length - 3);
+        return new TextDecoder().decode(Uint8Array.from(frame.slice(3)));
+    }), ['FSP1,L,P,4,1,100', 'FSP1,L,F,40', 'FSP1,L,C', 'FSP1,L,B,3']);
     emitMessage([32, 0]);
     emitMessage([32, 1]);
     assert.equal(extension.bridgeReady(), false);
@@ -355,6 +364,8 @@ test('CodeBuilder USB mode starts an in-memory console program and uses existing
     assert.equal(writes.length, startupWrites);
     await extension.runMotor({PORT: 'A', SPEED: -25});
     assert.equal(writes.at(-1), 'M,-25,0,0,0,0,0\n');
+    await extension.setHubPowerLight({COLOR: 'red'});
+    assert.equal(writes.at(-1), 'L,B,9\n');
     await extension.disconnect();
     assert.deepEqual(writes.slice(-2), ['M,0,0,0,0,0,0\n', '\x03\x02']);
     assert.equal(closed, true);

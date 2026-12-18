@@ -91,7 +91,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "ea135b273331765de35853800f17e9b8"
   }, {
     "url": "../extensions/sphero.js",
-    "revision": "ee12b85ab201872d6b44d8bb1f70c268"
+    "revision": "e41cbd0aca38e6ff655b029796c9eb50"
   }, {
     "url": "../extensions/spherobolt.js",
     "revision": "8d85ba3a72779316341909dd8c72cf44"
@@ -118,13 +118,13 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "829d39b80d63e027a32a75792ebbfda9"
   }, {
     "url": "../extensions/spikeprime.js",
-    "revision": "fe425fef2228a4f69c7eee3b4f95b7f1"
+    "revision": "3974199489ccb7d656ce111ebc366e02"
   }, {
     "url": "../extensions/spikeprime-web-serial.js",
     "revision": "6355dcfd97f23a389d874c3f5d56505a"
   }, {
     "url": "../extensions/spikeprime-python-console.js",
-    "revision": "8cc9aae1ba2fd6b8516d693d50d9b133"
+    "revision": "96a5998f16ffbc68c04f13dffb5b0fc8"
   }, {
     "url": "../extensions/spikeprime-protocol.js",
     "revision": "fae3452277997423d5f8ab5fb82f6133"
@@ -265,7 +265,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "8e11e621e41fbdf6b19c0fc690f3d345"
   }, {
     "url": "chunks/vendors-node_modules_microbit_microbit-universal-hex_dist_esm5_universal-hex_js-node_modules_-c70132.28b3ba48fe0854fdba4e.js",
-    "revision": "58a4ba547f7974194d40a636400ead43"
+    "revision": "ebb8e24ab69673c813adbc2dafad4a72"
   }, {
     "url": "chunks/vendors-node_modules_microbit_microbit-universal-hex_dist_esm5_universal-hex_js-node_modules_-c70132.28b3ba48fe0854fdba4e.js.map",
     "revision": "341f4e0f0995bc4932f02dd62d928863"

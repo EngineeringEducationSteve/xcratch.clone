@@ -22,6 +22,8 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const identificationRetryMs = 300;
 const ports = [...'ABCDEF'];
+const lightColors = ['off', 'magenta', 'violet', 'blue', 'azure', 'cyan', 'green', 'yellow', 'orange', 'red', 'white'];
+const brightness = value => Math.round(Math.max(0, Math.min(100, Number(value) || 0)));
 const port = {type: 'string', menu: 'ports', defaultValue: 'A'};
 const number = defaultValue => ({type: 'number', defaultValue});
 const block = (opcode, blockType, text, args) => ({opcode, blockType, text, arguments: args});
@@ -74,6 +76,14 @@ export class blockClass {
                 block('bridgeReady', 'Boolean', 'Prime motor bridge ready?'),
                 block('bridgeStatus', 'reporter', 'Prime motor bridge status'),
                 '---',
+                block('setHubPixel', 'command', 'set Prime matrix column [X] row [Y] to [BRIGHTNESS] %',
+                    {X: number(1), Y: number(1), BRIGHTNESS: number(100)}),
+                block('fillHubMatrix', 'command', 'fill Prime matrix with [BRIGHTNESS] % brightness',
+                    {BRIGHTNESS: number(100)}),
+                block('clearHubMatrix', 'command', 'clear Prime matrix'),
+                block('setHubPowerLight', 'command', 'set Prime power button light to [COLOR]',
+                    {COLOR: {type: 'string', menu: 'lightColors', defaultValue: 'blue'}}),
+                '---',
                 block('motorPosition', 'reporter', 'Prime motor [PORT] position (°)', {PORT: port}),
                 block('color', 'reporter', 'Prime color on [PORT]', {PORT: port}),
                 block('distance', 'reporter', 'Prime distance on [PORT] (mm)', {PORT: port}),
@@ -84,7 +94,7 @@ export class blockClass {
                 }),
                 block('battery', 'reporter', 'Prime hub battery (%)')
             ],
-            menus: {ports: {items: ports}, axes: {items: ['yaw', 'pitch', 'roll']}}
+            menus: {ports: {items: ports}, axes: {items: ['yaw', 'pitch', 'roll']}, lightColors: {items: lightColors}}
         };
     }
 
@@ -248,6 +258,11 @@ export class blockClass {
             const line = session.bridgeConsole.slice(0, newline).trim();
             session.bridgeConsole = session.bridgeConsole.slice(newline + 1);
             if (line === '@@FSP1:READY') session.bridgeText = true;
+            if (line === '@@FSP1:LIGHTS') session.bridgeLights = true;
+            if (line.startsWith('@@FSP1:LIGHT ')) {
+                session.bridgeLightError = line.slice('@@FSP1:'.length);
+                session.bridgeStatus = session.bridgeLightError;
+            }
             if (line === '@@FSP1:ACK') {
                 session.bridgeText = true;
                 this.acknowledgeBridge(session, session.bridgeMotorError);
@@ -263,7 +278,7 @@ export class blockClass {
         }
     }
 
-    acknowledgeBridge(session, message = 'Ready') {
+    acknowledgeBridge(session, message = session.bridgeLightError || 'Ready') {
         session.bridgeSeen = Date.now();
         session.bridgeStatus = message;
         session.finishBridgeStart?.();
@@ -308,6 +323,8 @@ export class blockClass {
         this.endBridge(session);
         session.bridgeStatus = `Starting hub slot ${slot + 1}…`;
         session.bridgeText = false;
+        session.bridgeLights = false;
+        session.bridgeLightError = undefined;
         session.bridgeProgramStarted = false;
         session.nextProbeText = false;
         session.bridgeMotorError = undefined;
@@ -399,6 +416,36 @@ export class blockClass {
         if (!session?.motors.some(Boolean)) return;
         session.motors.fill(0);
         return this.sendMotorState(session);
+    }
+
+    sendHubLight(command) {
+        const session = this.session;
+        if (!this.bridgeReady()) return;
+        if (session.console) return session.console.sendLight(command);
+        if (!session.bridgeLights) {
+            session.bridgeLightError = 'Install the updated SPIKE Prime bridge for hub lights.';
+            session.bridgeStatus = session.bridgeLightError;
+            return;
+        }
+        session.bridgeLightError = undefined;
+        const payload = encoder.encode('FSP1,L,' + command);
+        return this.write(session, [50, payload.length, 0, ...payload]);
+    }
+
+    setHubPixel({X, Y, BRIGHTNESS}) {
+        const x = Math.trunc(Number(X));
+        const y = Math.trunc(Number(Y));
+        if (!(x >= 1 && x <= 5 && y >= 1 && y <= 5)) return;
+        return this.sendHubLight(`P,${x - 1},${y - 1},${brightness(BRIGHTNESS)}`);
+    }
+
+    fillHubMatrix({BRIGHTNESS}) { return this.sendHubLight(`F,${brightness(BRIGHTNESS)}`); }
+
+    clearHubMatrix() { return this.sendHubLight('C'); }
+
+    setHubPowerLight({COLOR}) {
+        const index = lightColors.indexOf(COLOR);
+        if (index !== -1) return this.sendHubLight(`B,${index}`);
     }
 
     motorPosition({PORT}) { return this.session?.readings.motors?.[ports.indexOf(PORT)] ?? 0; }

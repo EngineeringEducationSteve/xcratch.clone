@@ -8,12 +8,41 @@ PORTS = (port.A, port.B, port.C, port.D, port.E, port.F)
 SIGNATURE = b"FSP1"
 TIMEOUT_MS = 1200
 latest = None
+light_commands = []
+
+
+def apply_light(command):
+    parts = command.split(',')
+    action = parts[0]
+    try:
+        if action == 'C' and len(parts) == 1:
+            hub.light_matrix.clear()
+        elif action == 'P' and len(parts) == 4:
+            x, y, brightness = (int(value) for value in parts[1:])
+            if 0 <= x < 5 and 0 <= y < 5 and 0 <= brightness <= 100:
+                hub.light_matrix.set_pixel(x, y, brightness)
+        elif action == 'F' and len(parts) == 2:
+            brightness = int(parts[1])
+            if 0 <= brightness <= 100:
+                for y in range(5):
+                    for x in range(5):
+                        hub.light_matrix.set_pixel(x, y, brightness)
+        elif action == 'B' and len(parts) == 2:
+            choice = int(parts[1])
+            if 0 <= choice <= 10:
+                hub.light.color(hub.light.POWER, choice)
+    except (AttributeError, OSError, TypeError, ValueError) as error:
+        print('@@FSP1:LIGHT ' + str(error))
 
 
 def receive(data):
     global latest
     try:
         packet = data.encode() if isinstance(data, str) else bytes(data)
+        if packet.startswith(b"FSP1,L,"):
+            if len(light_commands) < 32:
+                light_commands.append(packet[7:].decode())
+            return
         if packet.startswith(b"FSP1,"):
             speeds = tuple(int(value) for value in packet[5:].split(b","))
         elif len(packet) == 10 and packet[:4] == SIGNATURE:
@@ -34,6 +63,7 @@ except (AttributeError, KeyError, OSError, TypeError) as error:
     raise
 
 print("@@FSP1:READY")
+print("@@FSP1:LIGHTS")
 last_message = None
 running = [0] * len(PORTS)
 reported_errors = set()
@@ -67,6 +97,8 @@ try:
                 except (OSError, TypeError, ValueError):
                     pass
                 print("@@FSP1:ACK")
+        if light_commands:
+            apply_light(light_commands.pop(0))
         time.sleep_ms(20)
 finally:
     for i, output in enumerate(PORTS):

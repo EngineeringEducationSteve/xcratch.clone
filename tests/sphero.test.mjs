@@ -65,6 +65,8 @@ test('BOLT decodes motion telemetry and turns a saved matrix drawing into fill a
         robot.ready = true;
         assert.equal(bolt.orientation({ANGLE: 'yaw'}), 2);
         assert.equal(rvr.orientation({ANGLE: 'yaw'}), 0);
+        await bolt.fillGrid({COLOR: '#22aacc'});
+        assert.deepEqual(writes.pop(), [0x1a, 0x2f, 2, [34, 170, 204], true]);
         const pixels = new Uint8Array(192);
         pixels.set([255, 128, 0], 189);
         await bolt.showPattern({PATTERN: encodePattern('8x8', pixels)});

@@ -10,6 +10,30 @@ const program = `import sys, select, time, hub, motor, color_sensor, distance_se
 from hub import port
 ports = (port.A, port.B, port.C, port.D, port.E, port.F)
 
+def apply_light(command):
+    parts = command.split(',')
+    action = parts[0]
+    try:
+        if action == 'C' and len(parts) == 1:
+            hub.light_matrix.clear()
+        elif action == 'P' and len(parts) == 4:
+            x, y, brightness = (int(value) for value in parts[1:])
+            if 0 <= x < 5 and 0 <= y < 5 and 0 <= brightness <= 100:
+                hub.light_matrix.set_pixel(x, y, brightness)
+        elif action == 'F' and len(parts) == 2:
+            brightness = int(parts[1])
+            if 0 <= brightness <= 100:
+                for y in range(5):
+                    for x in range(5):
+                        hub.light_matrix.set_pixel(x, y, brightness)
+        elif action == 'B' and len(parts) == 2:
+            choice = int(parts[1])
+            if 0 <= choice <= 10:
+                hub.light.color(hub.light.POWER, choice)
+    except (AttributeError, OSError, TypeError, ValueError) as error:
+        print('@@FSP1:LIGHT ' + str(error))
+
+
 def read_sensor(function, port, fallback):
     try:
         result = function(port)
@@ -40,7 +64,9 @@ try:
             if not character:
                 break
             if character == '\\n':
-                if not discard and command.startswith('M,'):
+                if not discard and command.startswith('L,'):
+                    apply_light(command[2:])
+                elif not discard and command.startswith('M,'):
                     try:
                         values = [int(part) for part in command[2:].split(',')]
                         if len(values) == 6 and all(-100 <= speed <= 100 for speed in values):
@@ -208,6 +234,10 @@ export class SpikePrimePythonConsole {
 
     sendMotors(speeds) {
         return this.write(encoder.encode('M,' + Array.from(speeds).join(',') + '\n'));
+    }
+
+    sendLight(command) {
+        return this.write(encoder.encode('L,' + command + '\n'));
     }
 
     async stop() {

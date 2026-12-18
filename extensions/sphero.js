@@ -221,7 +221,10 @@ export function createSpheroExtension(id) {
         lights({GROUP, COLOR}) { return this.run(robot => robot.setLights(GROUP, rgb(COLOR))); }
         lightsOff({GROUP}) { return this.lights({GROUP, COLOR: '#000000'}); }
 
-        fillGrid({COLOR}) { this.matrix.fill(rgb(COLOR).join(',')); }
+        fillGrid({COLOR}) {
+            this.matrix.fill(rgb(COLOR).join(','));
+            return this.showGrid();
+        }
         clearGrid() { this.matrix = blank(); }
 
         setPixel({COLUMN, ROW, COLOR}) {
