@@ -17,7 +17,9 @@ const responseTimeouts = {
 };
 const heartbeatMs = 350;
 const motorTimeoutMs = 1200;
-const bridgeStartupMs = 5000;
+const bridgeStartupMs = 8000;
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 const identificationRetryMs = 300;
 const ports = [...'ABCDEF'];
 const port = {type: 'string', menu: 'ports', defaultValue: 'A'};
@@ -63,11 +65,14 @@ export class blockClass {
             showStatusButton: true,
             color1: '#a35392',
             blocks: [
-                block('startBridge', 'command', 'start Prime motor bridge in slot [SLOT]', {SLOT: number(0)}),
+                block('startBridgeInHubSlot', 'command', 'start Prime motor bridge in hub slot [SLOT] (1–20)', {SLOT: number(1)}),
+                {...block('startBridge', 'command', 'start Prime motor bridge in slot [SLOT] (0–19)', {SLOT: number(0)}),
+                    hideFromPalette: true},
                 block('runMotor', 'command', 'run Prime motor [PORT] at [SPEED] % speed', {PORT: port, SPEED: number(50)}),
                 block('stopMotor', 'command', 'stop Prime motor [PORT]', {PORT: port}),
                 block('stopAllMotors', 'command', 'stop all Prime motors'),
                 block('bridgeReady', 'Boolean', 'Prime motor bridge ready?'),
+                block('bridgeStatus', 'reporter', 'Prime motor bridge status'),
                 '---',
                 block('motorPosition', 'reporter', 'Prime motor [PORT] position (°)', {PORT: port}),
                 block('color', 'reporter', 'Prime color on [PORT]', {PORT: port}),
@@ -102,7 +107,7 @@ export class blockClass {
         if (pythonConsole) {
             session.console = new SpikePrimePythonConsole(bytes => session.transport.write(bytes), readings => {
                 session.readings = readings;
-                session.bridgeSeen = Date.now();
+                this.acknowledgeBridge(session);
             });
         }
         const onConnect = () => this.initialize(session);
@@ -221,10 +226,47 @@ export class blockClass {
             const readings = decodePrimeTelemetry(bytes);
             if (readings) session.readings = {...session.readings, ...readings};
         }
-        if (session.heartbeat && bytes[0] === 50 && bytes.length === 8 && bytes[1] === 5 && bytes[2] === 0 &&
+        if (session.bridgeActive && bytes[0] === 50 && bytes.length === 8 && bytes[1] === 5 && bytes[2] === 0 &&
             bridgeSignature.every((byte, i) => bytes[3 + i] === byte) && bytes[7] === 1) {
-            session.bridgeSeen = Date.now();
+            this.acknowledgeBridge(session, session.bridgeMotorError);
         }
+        if (session.bridgeActive && bytes[0] === 33) {
+            this.receiveBridgeConsole(session, bytes.subarray(1));
+        }
+        if (session.bridgeActive && bytes[0] === 32) {
+            if (bytes[1] === 0) session.bridgeProgramStarted = true;
+            if (bytes[1] === 1 && (session.bridgeProgramStarted || session.bridgeSeen !== undefined)) {
+                this.endBridge(session, 'Hub program stopped. Check the selected slot and the bridge program.');
+            }
+        }
+    }
+
+    receiveBridgeConsole(session, bytes) {
+        session.bridgeConsole = (session.bridgeConsole + decoder.decode(bytes).replace(/\0+$/g, '')).slice(-1024);
+        let newline;
+        while ((newline = session.bridgeConsole.indexOf('\n')) >= 0) {
+            const line = session.bridgeConsole.slice(0, newline).trim();
+            session.bridgeConsole = session.bridgeConsole.slice(newline + 1);
+            if (line === '@@FSP1:READY') session.bridgeText = true;
+            if (line === '@@FSP1:ACK') {
+                session.bridgeText = true;
+                this.acknowledgeBridge(session, session.bridgeMotorError);
+            }
+            if (line.startsWith('@@FSP1:MOTOR ')) {
+                session.bridgeMotorError = line.slice('@@FSP1:'.length);
+                session.bridgeStatus = session.bridgeMotorError;
+            }
+            if (line.startsWith('@@FSP1:ERROR ') || /^(?:KeyError|ImportError|AttributeError|TypeError|RuntimeError):/.test(line)) {
+                this.endBridge(session, 'Hub bridge error. ' + line.replace(/^@@FSP1:ERROR /, ''));
+                return;
+            }
+        }
+    }
+
+    acknowledgeBridge(session, message = 'Ready') {
+        session.bridgeSeen = Date.now();
+        session.bridgeStatus = message;
+        session.finishBridgeStart?.();
     }
 
     reset(session) {
@@ -249,32 +291,67 @@ export class blockClass {
 
     isConnected() { return Boolean(this.session?.ready && this.session.transport.isConnected()); }
 
+    startBridgeInHubSlot({SLOT}) {
+        return this.startBridge({SLOT: Number(SLOT) - 1});
+    }
+
     async startBridge({SLOT}) {
         const slot = Number(SLOT);
         const session = this.session;
-        if (!this.isConnected() || session.console || session.pending || !Number.isInteger(slot) || slot < 0 || slot > 19) return;
-        const stopped = this.stopAllMotors();
-        if (stopped) await stopped;
-        if (this.session !== session || session.pending) return;
+        if (!this.isConnected() || session.console || session.pending || session.finishBridgeStart) return;
+        if (!Number.isInteger(slot) || slot < 0 || slot > 19) {
+            session.bridgeStatus = 'Choose a hub slot from 1 to 20 in the new start block.';
+            return;
+        }
+        await this.stopAllMotors();
+        if (this.session !== session || session.pending || session.finishBridgeStart) return;
         this.endBridge(session);
+        session.bridgeStatus = `Starting hub slot ${slot + 1}…`;
+        session.bridgeText = false;
+        session.bridgeProgramStarted = false;
+        session.nextProbeText = false;
+        session.bridgeMotorError = undefined;
+        session.bridgeConsole = '';
+        session.bridgeActive = true;
+        const started = new Promise(resolve => { session.finishBridgeStart = resolve; });
         try {
             const response = await this.request(session, [30, 0, slot], 31);
-            if (response[1] !== 0 || this.session !== session || !this.isConnected()) return;
+            if (!session.bridgeActive || this.session !== session) return;
+            if (response[1] !== 0) {
+                this.endBridge(session, `Hub rejected slot ${slot + 1} (code ${response[1] ?? '?'}). Check that the bridge is saved there.`);
+                return;
+            }
             session.bridgeStarted = Date.now();
+            session.bridgeStatus = `Waiting for the motor bridge in hub slot ${slot + 1}…`;
             session.heartbeat = setInterval(() => {
                 if (!session.sending) void this.sendMotorState(session);
             }, heartbeatMs);
-            await this.sendMotorState(session);
-        } catch {
-            // The readiness reporter stays false if the hub does not start the bridge.
+            session.bridgeTimer = setTimeout(() => {
+                this.endBridge(session, `No motor bridge reply from hub slot ${slot + 1}. Check that the current bridge is saved there.`);
+            }, bridgeStartupMs);
+            void this.sendMotorState(session);
+            await started;
+        } catch (error) {
+            if (session.bridgeActive) this.endBridge(session, error.message);
+        } finally {
+            clearTimeout(session.bridgeTimer);
+            session.finishBridgeStart = null;
         }
     }
 
-    endBridge(session) {
+    endBridge(session, status) {
         clearInterval(session.heartbeat);
+        clearTimeout(session.bridgeTimer);
         session.heartbeat = null;
+        session.bridgeActive = false;
         session.bridgeSeen = undefined;
         session.motors.fill(0);
+        session.finishBridgeStart?.();
+        if (status) session.bridgeStatus = status;
+    }
+
+    bridgeStatus() {
+        return this.session?.bridgeStatus ?? (this.isConnected() ? 'Motor bridge is not running' : 'Hub is disconnected');
     }
 
     bridgeReady() {
@@ -288,12 +365,17 @@ export class blockClass {
             now - session.bridgeStarted >= bridgeStartupMs : now - session.bridgeSeen >= motorTimeoutMs;
         if (expired) {
             if (session.console) session.motors.fill(0);
-            else this.endBridge(session);
+            else if (session.bridgeSeen !== undefined) this.endBridge(session, 'Motor bridge stopped replying.');
             return;
         }
         // FSP1 plus six signed percentages shifted into the range 0–200.
-        const message = [50, 10, 0, ...bridgeSignature, ...Array.from(session.motors, speed => speed + 100)];
-        const writing = session.console ? session.console.sendMotors(session.motors) : this.write(session, message);
+        const speeds = Array.from(session.motors);
+        const useText = session.bridgeText || (session.bridgeSeen === undefined && session.nextProbeText);
+        if (session.bridgeSeen === undefined) session.nextProbeText = !session.nextProbeText;
+        const payload = useText ? encoder.encode('FSP1,' + speeds.join(',')) :
+            [...bridgeSignature, ...speeds.map(speed => speed + 100)];
+        const message = [50, payload.length, 0, ...payload];
+        const writing = session.console ? session.console.sendMotors(speeds) : this.write(session, message);
         const sending = writing.finally(() => {
             if (session.sending === sending) session.sending = null;
         });
@@ -305,6 +387,7 @@ export class blockClass {
         const index = ports.indexOf(PORT);
         if (!this.bridgeReady() || index < 0) return;
         const session = this.session;
+        session.bridgeMotorError = undefined;
         session.motors[index] = Math.round(Math.max(-100, Math.min(100, Number(SPEED) || 0)));
         return this.sendMotorState(session);
     }

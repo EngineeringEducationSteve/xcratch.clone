@@ -7,18 +7,21 @@ const encoder = new TextEncoder();
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const program = `import sys, select, time, hub, motor, color_sensor, distance_sensor, force_sensor
-ports = (hub.port.A, hub.port.B, hub.port.C, hub.port.D, hub.port.E, hub.port.F)
+from hub import port
+ports = (port.A, port.B, port.C, port.D, port.E, port.F)
 
 def read_sensor(function, port, fallback):
     try:
-        return function(port)
-    except (OSError, ValueError, TypeError):
+        result = function(port)
+        return result if isinstance(result, (int, float)) else fallback
+    except (OSError, ValueError, TypeError, RuntimeError):
         return fallback
 
 def battery_percent():
     try:
-        return hub.battery.capacity_left()
-    except (AttributeError, OSError, TypeError):
+        value = hub.battery.capacity_left()
+        return value if isinstance(value, (int, float)) else -1
+    except (AttributeError, OSError, TypeError, RuntimeError):
         return -1
 
 speeds = [0] * 6
@@ -26,7 +29,7 @@ running = [0] * 6
 command = ''
 discard = False
 last_command = time.ticks_ms()
-last_report = time.ticks_add(last_command, -200)
+last_report = None
 
 try:
     while True:
@@ -65,10 +68,14 @@ try:
                 except (OSError, ValueError):
                     pass
 
-        if time.ticks_diff(now, last_report) >= 200:
+        if last_report is None or time.ticks_diff(now, last_report) >= 200:
             last_report = now
-            angles = hub.motion_sensor.tilt_angles()
-            values = [battery_percent()] + [angle / 10 for angle in angles]
+            try:
+                angles = hub.motion_sensor.tilt_angles()
+                orientation = [angles[index] / 10 for index in range(3)]
+            except (AttributeError, OSError, TypeError, IndexError, RuntimeError):
+                orientation = [0, 0, 0]
+            values = [battery_percent()] + orientation
             for port in ports:
                 values.extend((
                     read_sensor(motor.relative_position, port, 0),
@@ -90,7 +97,7 @@ finally:
 
 function decodeReadings(line) {
     const columns = line.slice(reportPrefix.length).split(',');
-    if (columns.length !== 34 || columns.some(column => !/^-?\d+(\.\d+)?$/.test(column))) return null;
+    if (columns.length !== 34 || columns.some(column => !column || !Number.isFinite(Number(column)))) return null;
     const [battery, yaw, pitch, roll, ...ports] = columns.map(Number);
     const readings = {angles: {yaw, pitch, roll}, motors: [], colors: [], distances: [], forces: []};
     if (battery >= 0 && battery <= 100) readings.battery = battery;
@@ -115,10 +122,13 @@ export class SpikePrimePythonConsole {
         // Discard partial lines after a recoverable serial error.
         this.decoder = new TextDecoder();
         this.line = '';
+        this.output = '';
     }
 
     receive(bytes) {
-        this.line += this.decoder.decode(bytes, {stream: true});
+        const text = this.decoder.decode(bytes, {stream: true});
+        this.output = (this.output + text).slice(-4096);
+        this.line += text;
         let newline;
         while ((newline = this.line.indexOf('\n')) >= 0) {
             const line = this.line.slice(0, newline).trim();
@@ -132,30 +142,66 @@ export class SpikePrimePythonConsole {
                 this.finishStartup?.(true);
             }
         }
-        if (this.line.length > 2048) this.line = '';
+        if (this.line.length > 4096) this.line = '';
+        if (/raw REPL[^\r\n]*[\r\n]+>/i.test(this.output)) this.finishPrompt?.(true);
+        const failure = this.output.match(/(?:ImportError|AttributeError|NameError|SyntaxError|TypeError|ValueError|RuntimeError|OSError|MemoryError):[^\r\n\x04]*/g)?.at(-1);
+        if (failure) {
+            this.hubError = failure;
+            this.finishStartup?.(false);
+        }
+    }
+
+    async send(text) {
+        if (this.cancelled || !await this.write(encoder.encode(text))) {
+            throw new Error('SPIKE Prime USB console closed during setup.');
+        }
+    }
+
+    async waitFor(promise, milliseconds) {
+        let timer;
+        try {
+            return await Promise.race([promise, new Promise(resolve => {
+                timer = setTimeout(() => resolve(false), milliseconds);
+            })]);
+        } finally {
+            clearTimeout(timer);
+        }
     }
 
     async start() {
-        const received = new Promise(resolve => { this.finishStartup = resolve; });
         this.started = true;
         try {
-            for (const command of ['\x03', '\x03', '\x01', program, '\x04']) {
-                if (this.cancelled || !await this.write(encoder.encode(command))) {
-                    throw new Error('SPIKE Prime USB console closed during setup.');
+            let raw = false;
+            for (let attempt = 0; attempt < 2 && !raw; attempt++) {
+                if (attempt) await this.send('\x02');
+                for (const interrupt of ['\x03', '\x03']) {
+                    await this.send(interrupt);
+                    await pause(100);
                 }
-                if (command !== '\x04') await pause(100);
+                this.resetInput();
+                const prompt = new Promise(resolve => { this.finishPrompt = resolve; });
+                await this.send('\x01');
+                raw = await this.waitFor(prompt, 2000);
+                this.finishPrompt = null;
             }
-            let timeout;
-            try {
-                if (!await Promise.race([received, new Promise(resolve => {
-                    timeout = setTimeout(() => resolve(false), 5000);
-                })])) {
-                    throw new Error('No sensor reply from the SPIKE Prime USB console. Check that the hub uses SPIKE 3 firmware.');
-                }
-            } finally {
-                clearTimeout(timeout);
+            if (!raw) throw new Error('SPIKE Prime USB opened, but the hub did not enter its Python console. Close CodeBuilder and the LEGO SPIKE app and try again.');
+
+            this.resetInput();
+            this.hubError = '';
+            const received = new Promise(resolve => { this.finishStartup = resolve; });
+            // Pace raw REPL input so the hub can consume it without overflowing its serial buffer.
+            for (let offset = 0; offset < program.length; offset += 64) {
+                await this.send(program.slice(offset, offset + 64));
+                await pause(12);
+            }
+            await this.send('\x04');
+            if (!await this.waitFor(received, 5000)) {
+                const suffix = this.hubError ? ' ' + this.hubError :
+                    ' The hub opened its Python console but did not send sensor data.';
+                throw new Error('SPIKE Prime USB program did not start.' + suffix);
             }
         } finally {
+            this.finishPrompt = null;
             this.finishStartup = null;
         }
     }
@@ -170,6 +216,7 @@ export class SpikePrimePythonConsole {
 
     cancel() {
         this.cancelled = true;
+        this.finishPrompt?.(false);
         this.finishStartup?.(false);
     }
 }

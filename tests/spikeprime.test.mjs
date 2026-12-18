@@ -3,6 +3,7 @@ import {EventEmitter} from 'node:events';
 import test from 'node:test';
 import {encodePrimeMessage, PrimeMessageStream} from '../extensions/spikeprime-protocol.js';
 import {blockClass as Prime} from '../extensions/spikeprime.js';
+import {SpikePrimePythonConsole} from '../extensions/spikeprime-python-console.js';
 
 const service = '0000fd02-0000-1000-8000-00805f9b34fb';
 const rx = '0000fd02-0001-1000-8000-00805f9b34fb';
@@ -35,7 +36,7 @@ class Runtime extends EventEmitter {
     }
 }
 
-function setup(context, product = 0, {needsPriority = false, packetSize = 20} = {}) {
+function setup(context, product = 0, {needsPriority = false, packetSize = 20, acknowledgeMotor = true} = {}) {
     const notify = Object.assign(new EventTarget(), {
         async startNotifications() {}
     });
@@ -64,7 +65,7 @@ function setup(context, product = 0, {needsPriority = false, packetSize = 20} = 
                     emitMessage([41, 0]);
                 } else if (bytes[0] === 30) {
                     emitMessage([31, 0]);
-                } else if (bytes[0] === 50) {
+                } else if (bytes[0] === 50 && acknowledgeMotor) {
                     emitMessage([50, 5, 0, 70, 83, 80, 49, 1]);
                 }
             });
@@ -161,6 +162,26 @@ test('Prime can start the bridge, drive signed speeds, and stop all motors', asy
     runtime.emit('PROJECT_STOP_ALL');
     await extension.session.sending;
     assert.deepEqual(outgoing.at(-1).slice(-6), [100, 100, 100, 100, 100, 100]);
+});
+
+test('Prime translates the displayed slot and waits for a console acknowledgement before moving', async context => {
+    const {extension, outgoing, connect, emitMessage} = setup(context, 0, {acknowledgeMotor: false});
+    await connect();
+    let started = false;
+    const start = extension.startBridgeInHubSlot({SLOT: 1}).then(() => { started = true; });
+    await new Promise(resolve => setImmediate(resolve));
+    assert(outgoing.some(message => message.join(',') === '30,0,0'));
+    assert.equal(started, false);
+    assert.equal(extension.bridgeReady(), false);
+    emitMessage([33, ...new TextEncoder().encode('@@FSP1:READY\r\n@@FSP1:ACK\r\n')]);
+    await start;
+    assert.equal(extension.bridgeStatus(), 'Ready');
+    await extension.runMotor({PORT: 'A', SPEED: -50});
+    assert.equal(new TextDecoder().decode(Uint8Array.from(outgoing.at(-1).slice(3))), 'FSP1,-50,0,0,0,0,0');
+    emitMessage([32, 0]);
+    emitMessage([32, 1]);
+    assert.equal(extension.bridgeReady(), false);
+    assert.match(extension.bridgeStatus(), /stopped/);
 });
 
 test('Prime rejects a different LEGO product sharing the same BLE service', async context => {
@@ -287,11 +308,15 @@ test('CodeBuilder USB mode starts an in-memory console program and uses existing
             this.writable = new WritableStream({write(bytes) {
                 const text = new TextDecoder().decode(bytes);
                 writes.push(text);
+                const encoder = new TextEncoder();
+                if (text === '\x01') {
+                    controller.enqueue(encoder.encode('raw REPL; CTRL-B to exit\r\n'));
+                    controller.enqueue(encoder.encode('>'));
+                }
                 if (text === '\x04') {
-                    const encoder = new TextEncoder();
                     const firstPort = [360, 9, 320, 55, 1];
                     const otherPorts = Array.from({length: 5}, () => [0, -1, -1, 0, 0]).flat();
-                    controller.enqueue(encoder.encode('raw REPL; CTRL-B to exit\r\n>OK@@FS'));
+                    controller.enqueue(encoder.encode('OK@@FS'));
                     controller.enqueue(encoder.encode('P1:' + [78, 1.2, -3, 9, ...firstPort, ...otherPorts].join(',') + '\r\n'));
                 }
             }});
@@ -314,8 +339,9 @@ test('CodeBuilder USB mode starts an in-memory console program and uses existing
     extension.scan({method: 'python-console'});
     await extension.connect(Object.values(await chosen)[0].peripheralId);
     assert.deepEqual(writes.slice(0, 3), ['\x03', '\x03', '\x01']);
-    assert.match(writes[3], /select\.select/);
-    assert.equal(writes[4], '\x04');
+    assert(writes.slice(3, -1).every(chunk => chunk.length <= 64));
+    assert.match(writes.slice(3, -1).join(''), /select\.select/);
+    assert.equal(writes.at(-1), '\x04');
     assert.equal(extension.bridgeReady(), true);
     assert.equal(extension.battery(), 78);
     assert.equal(extension.orientation({AXIS: 'pitch'}), -3);
@@ -324,11 +350,23 @@ test('CodeBuilder USB mode starts an in-memory console program and uses existing
     assert.equal(extension.distance({PORT: 'A'}), 320);
     assert.equal(extension.force({PORT: 'A'}), 55);
     assert.equal(extension.pressed({PORT: 'A'}), true);
+    const startupWrites = writes.length;
     await extension.startBridge({SLOT: 7});
-    assert.equal(writes.length, 5);
+    assert.equal(writes.length, startupWrites);
     await extension.runMotor({PORT: 'A', SPEED: -25});
     assert.equal(writes.at(-1), 'M,-25,0,0,0,0,0\n');
     await extension.disconnect();
     assert.deepEqual(writes.slice(-2), ['M,0,0,0,0,0,0\n', '\x03\x02']);
     assert.equal(closed, true);
+});
+
+test('CodeBuilder USB reports the Python error returned by the hub', async () => {
+    const encoder = new TextEncoder();
+    const consoleLink = new SpikePrimePythonConsole(async bytes => {
+        const text = new TextDecoder().decode(bytes);
+        if (text === '\x01') consoleLink.receive(encoder.encode('raw REPL; CTRL-B to exit\r\n>'));
+        if (text === '\x04') consoleLink.receive(encoder.encode('OK\x04Traceback (most recent call last):\r\nImportError: missing module\r\n\x04>'));
+        return true;
+    }, () => assert.fail('no readings should be delivered'));
+    await assert.rejects(consoleLink.start(), /ImportError: missing module/);
 });

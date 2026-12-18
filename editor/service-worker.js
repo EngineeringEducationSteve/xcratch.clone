@@ -118,13 +118,13 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "829d39b80d63e027a32a75792ebbfda9"
   }, {
     "url": "../extensions/spikeprime.js",
-    "revision": "be7df4ae96bc5fd67281e33e770265ac"
+    "revision": "fe425fef2228a4f69c7eee3b4f95b7f1"
   }, {
     "url": "../extensions/spikeprime-web-serial.js",
     "revision": "6355dcfd97f23a389d874c3f5d56505a"
   }, {
     "url": "../extensions/spikeprime-python-console.js",
-    "revision": "cdcac59147336d460edfd2b42981b63a"
+    "revision": "8cc9aae1ba2fd6b8516d693d50d9b133"
   }, {
     "url": "../extensions/spikeprime-protocol.js",
     "revision": "fae3452277997423d5f8ab5fb82f6133"
