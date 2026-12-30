@@ -79,7 +79,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "lego-extensions.js",
-    "revision": "0d63e7a277086bc477502080744a640b"
+    "revision": "10e34bcf0a55c6510c1e03d53b340757"
   }, {
     "url": "../extensions/lego-web-bluetooth.js",
     "revision": "9b21f567da4d4083aef97d02b43b10ef"
@@ -104,6 +104,12 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
   }, {
     "url": "../extensions/artwork/spherorvr.png",
     "revision": "7d281b3052c4b931e8307c577ad544b6"
+  }, {
+    "url": "../extensions/sjcoeFabMotor.js",
+    "revision": "c808636a531a6194dff1f8a2834d0284"
+  }, {
+    "url": "../extensions/artwork/fabmotor.png",
+    "revision": "f5138ea4f847524da36ac7faac9669b6"
   }, {
     "url": "../extensions/legoble.js",
     "revision": "872b8a443a15c955b121edbc9b2de9a3"
