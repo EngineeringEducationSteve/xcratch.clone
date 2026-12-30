@@ -5,7 +5,7 @@ import {LegoWebBluetooth} from '../extensions/lego-web-bluetooth.js';
 const ids = [
     'legoble', 'legomario', 'legoluigi', 'legopeach', 'spikeessential', 'spikeprime', 'wedo1',
     'legocsaisingle', 'legocsaisingleb', 'legocsaisinglec', 'legocsaidouble', 'legocsaicolor', 'legocsaicontroller',
-    'fabbeats', 'fabkey', 'codebuilderfablab', 'fabgardensensor', 'fabasketch', 'fablabstudy', 'spiderbot', 'neopixelgrids', 'spherobolt', 'spherorvr', 'sjcoeFabMotor'
+    'fabbeats', 'fabkey', 'codebuilderfablab', 'fabgardensensor', 'fabasketch', 'fablabstudy', 'spiderbot', 'neopixelgrids', 'spherobolt', 'spherorvr', 'sjcoeFabMotor', 'sjcoeFabMotorSilverA', 'sjcoeFabMotorSilverB'
 ];
 const site = new URL('../', import.meta.url);
 const modules = new Map(ids.map(id => [id, new URL(`extensions/${id}.js`, site).href]));

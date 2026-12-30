@@ -3,6 +3,9 @@ import {EventEmitter, once} from 'node:events';
 import test from 'node:test';
 import {blockClass as FabMotor, entry} from '../extensions/sjcoeFabMotor.js';
 
+import {blockClass as SilverA, entry as entryA} from '../extensions/sjcoeFabMotorSilverA.js';
+import {blockClass as SilverB, entry as entryB} from '../extensions/sjcoeFabMotorSilverB.js';
+
 const uuid = index => `5a43${String(index).padStart(4, '0')}-8b2f-4e6d-9c12-fab1ab000001`;
 
 class Runtime extends EventEmitter {
@@ -11,12 +14,11 @@ class Runtime extends EventEmitter {
     static PERIPHERAL_DISCONNECTED = 'disconnected';
     static PERIPHERAL_REQUEST_ERROR = 'request-error';
     static PERIPHERAL_CONNECTION_LOST_ERROR = 'lost';
-    registerPeripheralExtension(id) { assert.equal(id, entry.extensionId); }
+    peripheralExtensions = {};
+    registerPeripheralExtension(id, motor) { this.peripheralExtensions[id] = motor; }
 }
 
-async function setup(context, type) {
-    const runtime = new Runtime();
-    const motor = new FabMotor(runtime);
+function deviceFixture(type, id = 'fabmotor-1') {
     const writes = [];
     const info = Uint8Array.of(type);
     const characteristics = new Map(Array.from({length: 6}, (_, index) => {
@@ -29,7 +31,7 @@ async function setup(context, type) {
         })];
     }));
     const device = Object.assign(new EventTarget(), {
-        id: 'fabmotor-1', name: 'FabMotor',
+        id, name: 'FabMotor',
         gatt: {
             connected: false,
             async connect() { this.connected = true; return this; },
@@ -43,42 +45,91 @@ async function setup(context, type) {
             }
         }
     });
-    context.mock.getter(globalThis, 'navigator', () => ({bluetooth: {async requestDevice({filters}) {
-        assert.deepEqual(filters, [{services: [uuid(1)]}]);
-        return device;
-    }}}));
-    context.after(() => motor.disconnect());
-    const devices = once(runtime, 'devices');
-    motor.scan();
-    await devices;
-    await motor.connect(device.id);
-    return {runtime, motor, writes, device, receive(id, frame) {
+    return {writes, device, receive(id, frame) {
         const characteristic = characteristics.get(uuid(id));
         characteristic.value = frame;
         characteristic.dispatchEvent(new Event('characteristicvaluechanged'));
     }};
 }
 
-test('Gold calibrated move sends 20 cm at 2 cm/s as a ten-second firmware command', async context => {
-    const {runtime, motor, writes, device} = await setup(context, 2);
+function mockPicker(context) {
+    let choice;
+    context.mock.getter(globalThis, 'navigator', () => ({bluetooth: {async requestDevice({filters}) {
+        assert.deepEqual(filters, [{services: [uuid(1)]}]);
+        return choice;
+    }}}));
+    return async (runtime, motor, device) => {
+        choice = device;
+        const devices = once(runtime, 'devices');
+        motor.scan();
+        await devices;
+        await motor.connect(device.id);
+    };
+}
+
+async function setup(context, type) {
+    const runtime = new Runtime();
+    const motor = type === 2 ? new FabMotor(runtime) : new SilverA(runtime);
+    const fixture = deviceFixture(type);
+    context.after(() => motor.disconnect());
+    await mockPicker(context)(runtime, motor, fixture.device);
+    return {runtime, motor, ...fixture};
+}
+
+test('Gold drives at signed power and stays available for a live displacement condition', async context => {
+    const {runtime, motor, writes, device, receive} = await setup(context, 2);
     assert.equal(motor.connected(), true);
-    assert.equal(motor.motorKind(), 'Gold 360°');
-    await motor.driveDistance({DISTANCE: 20, RATE: 2});
-    assert.match(motor.status(), /Calibrate/);
-    await motor.setAngle({DEG: 90});
-    assert.equal(writes.length, 0);
-    motor.setDriveCalibration({POWER: -25, RATE: 2});
-    const move = motor.driveDistance({DISTANCE: 20, RATE: 2});
-    await motor.ble.operations;
-    assert.deepEqual(writes[0], [uuid(2), 2, 231, 255, 16, 39]);
+    const blocks = motor.getInfo().blocks.filter(block => block.opcode && !block.hideFromPalette);
+    assert(!blocks.some(block => /calibrate|driveDistance/i.test(block.opcode)));
+    await motor.resetTimer();
+    await motor.startTimer();
+    await motor.setSpeed({SPEED: -25});
+    assert.deepEqual(writes, [[uuid(2), 7], [uuid(2), 6], [uuid(2), 2, 231, 255, 0, 0]]);
+    const kin = new DataView(new ArrayBuffer(20));
+    kin.setInt16(6, 205, true);
+    receive(7, kin);
+    assert(motor.getDisplacement({DISP: 'total'}) > 20);
     runtime.emit('PROJECT_STOP_ALL');
-    await move;
     await motor.ble.operations;
     assert.deepEqual(writes.at(-1), [uuid(2), 3]);
     device.gatt.connected = false;
     device.dispatchEvent(new Event('gattserverdisconnected'));
     assert.equal(motor.connected(), false);
-    assert.equal(motor.getVelocity(), 0);
+    assert.equal(motor.getDisplacement({DISP: 'total'}), 0);
+});
+
+test('two Silver slots and Gold stay connected, route commands, and stop independently', async context => {
+    const runtime = new Runtime();
+    const gold = new FabMotor(runtime);
+    const silverA = new SilverA(runtime);
+    const silverB = new SilverB(runtime);
+    const pick = mockPicker(context);
+    const devices = [deviceFixture(2, 'g'), deviceFixture(1, 's1'), deviceFixture(1, 's2')];
+    context.after(() => Promise.all([gold.disconnect(), silverA.disconnect(), silverB.disconnect()]));
+    for (const [index, motor] of [gold, silverA, silverB].entries()) {
+        await pick(runtime, motor, devices[index].device);
+        assert(motor.connected());
+    }
+    assert.deepEqual(Object.keys(runtime.peripheralExtensions), [entry.extensionId, entryA.extensionId, entryB.extensionId]);
+    await Promise.all([silverA.setAngle({DEG: 20}), silverB.setAngle({DEG: 110}), gold.setSpeed({SPEED: 30})]);
+    assert.deepEqual(devices.map(fixture => fixture.writes[0]), [
+        [uuid(2), 2, 30, 0, 0, 0], [uuid(2), 1, 200, 0, 0, 0], [uuid(2), 1, 76, 4, 0, 0]
+    ]);
+    const kin = new DataView(new ArrayBuffer(20));
+    kin.setInt16(6, 207, true);
+    devices[0].receive(7, kin);
+    assert.equal(gold.getDisplacement({DISP: 'x'}), 20.7);
+    assert.equal(silverB.getDisplacement({DISP: 'x'}), 0);
+    runtime.emit('PROJECT_STOP_ALL');
+    await Promise.all([gold.ble.operations, silverA.ble.operations, silverB.ble.operations]);
+    assert(devices.every(fixture => fixture.writes.at(-1)[1] === 3));
+    await silverB.disconnect();
+    const error = once(runtime, 'request-error');
+    await pick(runtime, silverB, devices[1].device);
+    assert.match((await error)[0].message, /assigned to Silver A/);
+    assert(silverA.connected());
+    assert(gold.connected());
+    assert(!silverB.connected());
 });
 
 test('Silver handles signed telemetry, ignores short frames, and sends angle, color, and timer commands', async context => {

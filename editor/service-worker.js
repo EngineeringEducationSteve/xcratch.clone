@@ -79,7 +79,7 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "lego-extensions.js",
-    "revision": "10e34bcf0a55c6510c1e03d53b340757"
+    "revision": "7817fcddebc1783c2b69c0c0a947e388"
   }, {
     "url": "../extensions/lego-web-bluetooth.js",
     "revision": "9b21f567da4d4083aef97d02b43b10ef"
@@ -106,7 +106,16 @@ define(['./workbox-74854057'], (function (workbox) { 'use strict';
     "revision": "7d281b3052c4b931e8307c577ad544b6"
   }, {
     "url": "../extensions/sjcoeFabMotor.js",
-    "revision": "c808636a531a6194dff1f8a2834d0284"
+    "revision": "302b98c68f463561b753bae93a80f03e"
+  }, {
+    "url": "../extensions/fabmotor.js",
+    "revision": "0db741ea73847dd0e572257e18a64796"
+  }, {
+    "url": "../extensions/sjcoeFabMotorSilverA.js",
+    "revision": "fd05a6f90fdd369177c087069792dac8"
+  }, {
+    "url": "../extensions/sjcoeFabMotorSilverB.js",
+    "revision": "fc1e31971cc2878d7b2a86406e2507c4"
   }, {
     "url": "../extensions/artwork/fabmotor.png",
     "revision": "f5138ea4f847524da36ac7faac9669b6"
